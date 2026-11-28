@@ -79,13 +79,16 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .card-input span { font-size: .81rem; }
 .card-input strong { font-size: 1.2rem; }
 .card-input.computed strong { color: #ae1520; }
+.card-fields.entering .manual { outline: 2px solid var(--yellow); outline-offset: -2px; }
+.card-fields.entering .computed { background: #c2d2cc; }
+.card-fields.entering .computed span { color: #37504a; }
 #play-actions > .btn, .duo-screen .modal-actions .btn { min-height: 37px; padding: 5px 10px; }
 #play-actions > .btn[data-action="renounce"] { width: 100%; margin-top: 5px; }
 .event-summary { display: flex; justify-content: space-around; align-items: center; gap: 5px; padding-top: 4px; }
 .event-summary .btn { padding: 5px 8px; min-height: 33px; font-size: .88rem; }
 .inline-keyboard { margin-top: 5px; }
-.key-display { text-align: center; font-weight: 800; margin: 2px; }
-.key-display output { color: var(--gold); font-size: 1.35rem; margin-inline-start: .25em; }
+.keypad-pit { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 5px; color: var(--gold); font-weight: 800; }
+.keypad-pit .btn { min-height: 32px; padding: 4px 10px; font-size: .875rem; }
 .inline-keyboard .keypad { gap: 4px; }
 .inline-keyboard .keypad button { min-height: 36px; font-size: 1rem; }
 .inline-keyboard .error { margin: 3px 0; text-align: center; font-size: .88rem; }

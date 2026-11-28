@@ -369,22 +369,27 @@ function init() {
   function renderPlayControls() {
     const round = roundInUse();
     const roem = roemTotals(round.roem);
-    const cards = cardTotals(round.points);
-    const fields = '<div class="score-columns card-fields">' + [0, 1].map(team => {
-      const mode = round.points?.team === team ? "manual" : "computed";
-      return '<button class="card-input ' + mode + '" data-points-team="' + team + '"><span>'
-        + teamName(team) + ' · Kaartpunten</span><strong>' + (cards?.[team] ?? "–") + '</strong></button>';
+    const visiblePoints = keypad ? keypadPoints() : round.points;
+    const cards = cardTotals(visiblePoints);
+    const manualTeam = keypad?.team ?? round.points?.team;
+    const fields = '<div class="score-columns card-fields' + (keypad ? ' entering' : '') + '">' + [0, 1].map(team => {
+      const manual = team === manualTeam;
+      const active = keypad?.team === team;
+      const value = active ? (keypad.value || "–") : (cards?.[team] ?? "–");
+      return '<button class="card-input ' + (manual ? "manual" : "computed")
+        + '" data-points-team="' + team + '" aria-pressed="' + active + '"><span>'
+        + teamName(team) + ' · Kaartpunten</span><strong>' + value + '</strong></button>';
     }).join("") + '</div>';
     const input = $("#play-input");
     if (keypad) {
-      input.innerHTML = fields + '<div class="inline-keyboard" aria-label="Kaartpunten invoeren"><div class="key-display">'
-        + teamName(keypad.team) + ' <output id="key-value"></output></div><div class="keypad">'
+      const pitHint = round.event?.type === "pit"
+        ? '<div class="keypad-pit"><span>PIT actief</span>' + button("PIT ongedaan maken", "undo-event") + '</div>' : "";
+      input.innerHTML = fields + pitHint + '<div class="inline-keyboard" aria-label="Kaartpunten invoeren"><div class="keypad">'
         + ["1","2","3","4","5","6","7","8","9","clear","0","back"].map(key => {
           const label = {clear: "Wissen", back: "⌫"}[key] || key;
           return '<button data-key="' + key + '"' + (key === "back" ? ' aria-label="Laatste cijfer verwijderen"' : "") + ">" + label + "</button>";
         }).join("") + '</div><p id="key-error" class="error" aria-live="polite"></p><div class="modal-actions">'
         + button("Annuleren", "cancel-keypad") + button("Gereed", "done-keypad", "yellow") + '</div></div>';
-      $("#key-value").textContent = keypad.value || "–";
       $("#play-actions").innerHTML = "";
       return;
     }
@@ -405,9 +410,14 @@ function init() {
   }
 
   function openKeypad(team) {
-    const cards = cardTotals(roundInUse().points);
+    if (keypad?.team === team) return;
+    const cards = cardTotals(keypad ? keypadPoints() : roundInUse().points);
     keypad = {team, value: cards ? String(cards[team]) : ""};
     renderPlayControls();
+  }
+
+  function keypadPoints() {
+    return keypad?.value ? {team: keypad.team, value: Number(keypad.value)} : null;
   }
 
   function keyPress(key) {
@@ -415,14 +425,18 @@ function init() {
     if (key === "clear") keypad.value = "";
     else if (key === "back") keypad.value = keypad.value.slice(0, -1);
     else if (keypad.value.length < 3) keypad.value = (keypad.value + key).replace(/^0+(?=\d)/, "");
-    $("#key-value").textContent = keypad.value || "–";
+    const cards = cardTotals(keypadPoints());
+    for (const team of [0, 1]) {
+      const field = $('#play-input [data-points-team="' + team + '"] strong');
+      field.textContent = team === keypad.team ? (keypad.value || "–") : (cards?.[team] ?? "–");
+    }
     $("#key-error").textContent = "";
   }
 
   function finishKeypad() {
     if (!keypad) return;
-    const points = {team: keypad.team, value: Number(keypad.value)};
-    if (!keypad.value || !cardTotals(points)) {
+    const points = keypadPoints();
+    if (!cardTotals(points)) {
       $("#key-error").textContent = "Vul 0 tot en met 162 in.";
       return;
     }
