@@ -458,7 +458,8 @@ function init() {
     round.roem.push({team, amount});
     save();
     renderPlay();
-    showNotice('<h2>' + teamName(team) + '</h2><strong class="notice-number">+' + amount + '</strong><p>ROEM</p>', "roem");
+    showNotice('<p class="notice-name">' + teamName(team) + '</p><strong class="notice-number">+' + amount
+      + '</strong><h2 class="notice-title">ROEM</h2>', "roem");
   }
 
   function editRoem() {
@@ -492,8 +493,10 @@ function init() {
     round.event = event;
     save();
     renderPlay();
-    const label = outcomeLabel(round, calculateRound(round));
-    showNotice('<h2>' + label + '</h2>', event.type === "pit" ? "pit" : "warning");
+    const pit = event.type === "pit";
+    const title = pit ? "PIT" : "VERZAAKT";
+    const name = pit ? teamName(event.team) : escape(game.players[event.seat]);
+    showNotice('<h2 class="notice-title">' + title + '</h2><p class="notice-name">' + name + '</p>', pit ? "pit" : "warning");
   }
 
   function openRenounce() {
