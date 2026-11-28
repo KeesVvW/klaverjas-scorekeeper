@@ -1,0 +1,705 @@
+"use strict";
+
+const STORAGE_KEY = "klaverjas-scorekeeper-v0.1";
+const SEATS = ["1", "2", "A", "B"];
+const TABLE_ORDER = ["A", "2", "B", "1"];
+const SUITS = ["♥", "♠", "♦", "♣"];
+const ROEM_VALUES = [20, 40, 50, 70, 100];
+const DURATIONS = [16, 8, 1000, 1500];
+const NOTICE_DURATION = 3000;
+const DEFAULT_TEAMS = ["WIJ", "ZIJ"];
+const DEFAULT_PLAYERS = Object.fromEntries(SEATS.map(id => [id, "Speler " + id]));
+
+function teamOf(seat) {
+  return seat === "1" || seat === "2" ? 0 : 1;
+}
+
+function nextDealer(seat) {
+  return TABLE_ORDER[(TABLE_ORDER.indexOf(seat) + 1) % TABLE_ORDER.length];
+}
+
+function newGameState() {
+  return {
+    version: 2, teams: [...DEFAULT_TEAMS], players: {...DEFAULT_PLAYERS}, duration: 16,
+    started: false, firstDealer: "A", dealer: "A", current: null, rounds: [], correction: null
+  };
+}
+
+function newRound(dealer) {
+  return {dealer, suit: null, going: null, roem: [], points: null, event: null, stage: "deal"};
+}
+
+function legacyRound(raw, dealer, teams, players) {
+  const seat = value => Number.isInteger(value) ? SEATS[value] : null;
+  const round = newRound(seat(raw.dealer) || dealer);
+  round.suit = raw.suit;
+  round.going = seat(raw.goingPlayer);
+  round.roem = (raw.roem || []).flatMap((amount, team) => amount ? [{team, amount, legacy: true}] : []);
+  if (Number.isInteger(raw.cardPoints)) {
+    round.points = {team: raw.goingTeam ?? teamOf(round.going), value: raw.cardPoints};
+  }
+  if (raw.type === "pit") round.event = {type: "pit", team: raw.scores[0] > raw.scores[1] ? 0 : 1};
+  if (raw.type === "renounce") {
+    const matches = SEATS.filter(id => raw.label === players[id] + " verzaakt");
+    if (matches.length === 1) round.event = {type: "renounce", seat: matches[0]};
+  }
+  if (raw.type === "wet" && !round.points) {
+    round.legacyNote = (teams[raw.scores[0] === 0 ? 0 : 1] || "") + " NAT";
+  }
+  round.stage = Array.isArray(raw.scores) ? "confirmed" : (raw.started ? "play" : "deal");
+  if (raw.scores) {
+    round.scores = raw.scores;
+    round.legacyNote ||= raw.label;
+  }
+  return round;
+}
+
+function loadGame(raw) {
+  if (raw?.version === 2 && Array.isArray(raw.rounds)) return raw;
+  const game = newGameState();
+  if (!raw || raw.version !== 1) return game;
+  game.teams = raw.teams || game.teams;
+  SEATS.forEach((id, index) => { game.players[id] = raw.players?.[index] || game.players[id]; });
+  // Keep the agreed duration of an already saved older game, even if it is no longer offered.
+  game.duration = raw.pointTarget ?? raw.roundCount ?? 16;
+  game.dealer = SEATS[raw.dealer] || "A";
+  game.rounds = (raw.rounds || []).map(round => legacyRound(round, game.dealer, game.teams, game.players));
+  game.firstDealer = game.rounds[0]?.dealer || game.dealer;
+  game.started = Boolean(raw.started || raw.current || game.rounds.length);
+  if (raw.current) {
+    game.current = legacyRound(raw.current, game.dealer, game.teams, game.players);
+    if (!raw.started && game.current.suit && game.current.going) game.current.stage = "play";
+  }
+  return game;
+}
+
+function roemTotals(entries) {
+  const totals = [0, 0];
+  for (const entry of entries) totals[entry.team] += entry.amount;
+  return totals;
+}
+
+function cardTotals(points) {
+  if (!points || ![0, 1].includes(points.team) || !Number.isInteger(points.value)
+      || points.value < 0 || points.value > 162) return null;
+  const cards = [0, 0];
+  cards[points.team] = points.value;
+  cards[1 - points.team] = 162 - points.value;
+  return cards;
+}
+
+function calculateRound(round) {
+  const roem = roemTotals(round.roem);
+  const cards = cardTotals(round.points);
+  const goingTeam = teamOf(round.going);
+  let type = round.event?.type || "normal";
+  let winner = null;
+  let subject = null;
+
+  if (type === "pit") winner = subject = round.event.team;
+  else if (type === "renounce") winner = 1 - teamOf(round.event.seat);
+  else {
+    if (!cards) return null;
+    const scores = cards.map((points, team) => points + roem[team]);
+    if (scores[goingTeam] > scores[1 - goingTeam]) {
+      return {type, scores, cards, roem, subject: goingTeam};
+    }
+    type = "wet";
+    subject = goingTeam;
+    winner = 1 - goingTeam;
+  }
+
+  const bonus = type === "pit" ? 100 : 0;
+  const scores = [0, 0];
+  scores[winner] = 162 + bonus + roem[0] + roem[1];
+  return {type, scores, cards, roem, winner, subject, bonus};
+}
+
+function totals(rounds) {
+  return rounds.reduce((sum, round) => sum.map((value, team) => value + round.scores[team]), [0, 0]);
+}
+
+function isGameFinished(game) {
+  return game.duration >= 1000
+    ? totals(game.rounds).some(score => score >= game.duration)
+    : game.rounds.length >= game.duration;
+}
+
+function confirmRound(game) {
+  const round = game.correction?.draft || game.current;
+  if (round?.stage !== "review") return false;
+  const result = calculateRound(round);
+  if (!result) return false;
+
+  const confirmed = {...round, stage: "confirmed", scores: result.scores, resultType: result.type};
+  delete confirmed.legacyNote;
+  if (game.correction) {
+    const {index} = game.correction;
+    game.rounds[index] = confirmed;
+    if (index === 0) game.firstDealer = confirmed.dealer;
+    game.correction = null;
+  } else {
+    game.rounds.push(confirmed);
+    game.dealer = nextDealer(round.dealer);
+    game.current = null;
+  }
+  return true;
+}
+
+if (typeof module !== "undefined") {
+  module.exports = {newGameState, newRound, loadGame, nextDealer, teamOf, cardTotals, roemTotals,
+    calculateRound, totals, isGameFinished, confirmRound};
+}
+
+if (typeof document !== "undefined") init();
+
+function init() {
+  const $ = selector => document.querySelector(selector);
+  const $$ = selector => [...document.querySelectorAll(selector)];
+  let game;
+  try { game = loadGame(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
+  catch { game = newGameState(); }
+  let screen = "home";
+  let overviewBack = "home";
+  let namesBack = null;
+  let setupDraft = null;
+  let nameTarget;
+  let keypad = null;
+  let noticeTimer;
+  let wakeLock;
+  let wakePending = false;
+  const roundInUse = () => game.correction?.draft || game.current;
+  const roundNumber = () => (game.correction?.index ?? game.rounds.length) + 1;
+  const number = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, char =>
+    ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[char]));
+  const teamName = team => escape(game.teams[team]);
+  const playerLabel = id => {
+    const name = game.players[id];
+    return name === DEFAULT_PLAYERS[id] ? name : id + " · " + name;
+  };
+  const button = (label, action, style = "dark") =>
+    '<button class="btn btn-' + style + '" data-action="' + action + '">' + label + '</button>';
+  const isInProgress = () => game.started && (!isGameFinished(game) || Boolean(game.correction));
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); }
+    catch {
+      $("#toast").textContent = "Lokaal opslaan is niet beschikbaar. Houd dit tabblad open.";
+      $("#toast").classList.add("show");
+    }
+  }
+
+  async function syncWakeLock() {
+    if (!isInProgress()) {
+      if (wakeLock && !wakeLock.released) await wakeLock.release().catch(() => {});
+      return;
+    }
+    if (!navigator.wakeLock || document.visibilityState !== "visible" || wakePending
+        || (wakeLock && !wakeLock.released)) return;
+    wakePending = true;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      if (!isInProgress()) await wakeLock.release();
+    } catch { /* The browser can deny a screen lock. */ }
+    finally { wakePending = false; }
+  }
+
+  function show(name) {
+    screen = name;
+    $$(".screen").forEach(el => el.classList.toggle("active", el.id === "screen-" + name));
+    if (name === "setup") renderSetup();
+    if (name === "deal") renderDeal();
+    if (name === "play") renderPlay();
+    if (name === "review") renderReview();
+    if (name === "overview") renderOverview();
+    if (name === "final") renderFinal();
+    window.scrollTo(0, 0);
+    syncWakeLock();
+  }
+
+  function resume() {
+    const round = roundInUse();
+    if (game.correction) return show(round.stage);
+    if (isGameFinished(game)) return show("final");
+    if (round) return show(round.stage);
+    show(game.started ? "deal" : "setup");
+  }
+
+  function renderSetup() {
+    $("#setup-title").textContent = namesBack ? "Namen wijzigen" : "Nieuw boompje";
+    $("#duration-panel").hidden = Boolean(namesBack);
+    $("#save-setup").textContent = namesBack ? "Gereed" : "Starten";
+    refreshNames();
+  }
+
+  function refreshNames() {
+    const setup = setupDraft || game;
+    $$('[data-edit^="team"]').forEach((el, team) => { el.firstChild.textContent = setup.teams[team] + " "; });
+    SEATS.forEach((id, index) => {
+      const name = setup.players[id];
+      $("#player-" + index).textContent = name === DEFAULT_PLAYERS[id] ? name : id + " · " + name;
+    });
+  }
+
+  function beginGame() {
+    if (isInProgress() && !window.confirm("Dit boompje is nog bezig. Een nieuw boompje starten?")) return;
+    setupDraft = newGameState();
+    $("#round-count").value = "16";
+    show("setup");
+  }
+
+  function saveSetup() {
+    if (namesBack) return leaveSetup();
+    const duration = Number($("#round-count").value);
+    if (!DURATIONS.includes(duration)) return;
+    game = setupDraft || newGameState();
+    setupDraft = null;
+    game.duration = duration;
+    game.started = true;
+    save();
+    show("deal");
+  }
+
+  function leaveSetup() {
+    const target = namesBack || "home";
+    namesBack = null;
+    setupDraft = null;
+    show(target);
+  }
+
+  function draft() {
+    if (game.correction) return game.correction.draft;
+    game.current ||= newRound(game.dealer);
+    return game.current;
+  }
+
+  function giftLabel() {
+    const n = roundNumber();
+    return game.duration >= 1000 ? "Gift " + n : "Gift " + n + " van " + game.duration;
+  }
+
+  function renderDeal() {
+    const round = roundInUse();
+    $("#deal-title").textContent = giftLabel() + (game.duration >= 1000 ? " · Doel " + number(game.duration) : "");
+    const select = $("#dealer-select");
+    select.innerHTML = TABLE_ORDER.map(id => '<option value="' + id + '">' + escape(playerLabel(id)) + "</option>").join("");
+    select.value = round?.dealer || game.dealer;
+    $("#first-speaker").textContent = playerLabel(nextDealer(select.value));
+    const picker = $("#player-picker");
+    picker.innerHTML = [0, 1].map(team => '<div class="player-team team-' + team + '"><strong>'
+      + teamName(team) + '</strong>' + SEATS.filter(id => teamOf(id) === team).map(id =>
+        '<button data-going-player="' + id + '">' + escape(playerLabel(id)) + '</button>').join("") + "</div>").join("");
+    $("#start-round").textContent = round?.returnToPlay ? "Terug naar gift " + roundNumber() : "Start gift " + roundNumber();
+    $("#cancel-deal").hidden = !game.correction;
+    updateDealSelection();
+  }
+
+  function updateDealSelection() {
+    const round = roundInUse();
+    const suits = $(".suit-picker");
+    suits.classList.toggle("has-choice", Boolean(round?.suit));
+    for (const el of $$("[data-suit]")) {
+      const selected = el.dataset.suit === round?.suit;
+      el.classList.toggle("selected", selected);
+      el.setAttribute("aria-pressed", String(selected));
+    }
+    for (const el of $$("[data-going-player]")) {
+      const selected = el.dataset.goingPlayer === round?.going;
+      el.classList.toggle("selected", selected);
+      el.setAttribute("aria-pressed", String(selected));
+    }
+    $("#start-round").disabled = !(SUITS.includes(round?.suit) && SEATS.includes(round?.going));
+  }
+
+  function goingInfo(round, withLead = false) {
+    const who = teamName(teamOf(round.going)) + " · " + escape(playerLabel(round.going));
+    const suitColor = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
+    return '<p class="round-status">' + giftLabel() + '</p><div class="going-card">'
+      + '<span class="suit-card ' + suitColor + '">' + escape(round.suit) + '</span><div><small>GAAT</small><strong>' + who
+      + '</strong>' + (withLead ? '<small>Komt uit: ' + escape(playerLabel(nextDealer(round.dealer))) + '</small>' : "") + '</div></div>';
+  }
+
+  function scoreCards(values, details = ["", ""], extra = "") {
+    return '<div class="score-columns ' + extra + '">' + values.map((value, team) =>
+      '<div class="score-card ' + (team === 0 ? "us" : "them") + '"><h3>' + teamName(team)
+      + '</h3><output>' + number(value) + '</output>' + details[team] + '</div>').join("") + '</div>';
+  }
+
+  function outcomeLabel(round, result) {
+    if (result.type === "renounce") return escape(game.players[round.event.seat]) + " VERZAAKT";
+    if (result.type === "wet") return teamName(result.subject) + " NAT";
+    if (result.type === "pit") return teamName(result.winner) + " PIT";
+    return teamName(result.subject) + " GEHAALD";
+  }
+
+  function renderMirror(round) {
+    const result = calculateRound(round);
+    const cards = cardTotals(round.points);
+    let content = '<h2 class="gold">ROEM</h2>' + scoreCards(roemTotals(round.roem), undefined, "large-scores");
+    if (cards) {
+      content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + ' · Kaartpunten</p>'
+        + scoreCards(cards, undefined, "mirror-cards");
+    } else if (result) content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + '</p>';
+    $("#mirror-view").innerHTML = goingInfo(round) + content;
+  }
+
+  function renderPlay() {
+    const round = roundInUse();
+    $("#play-heading").innerHTML = goingInfo(round, true);
+    renderMirror(round);
+    renderPlayControls();
+  }
+
+  function renderPlayControls() {
+    const round = roundInUse();
+    const roem = roemTotals(round.roem);
+    const cards = cardTotals(round.points);
+    const fields = '<div class="score-columns card-fields">' + [0, 1].map(team => {
+      const mode = round.points?.team === team ? "manual" : "computed";
+      return '<button class="card-input ' + mode + '" data-points-team="' + team + '"><span>'
+        + teamName(team) + ' · Kaartpunten</span><strong>' + (cards?.[team] ?? "–") + '</strong></button>';
+    }).join("") + '</div>';
+    const input = $("#play-input");
+    if (keypad) {
+      input.innerHTML = fields + '<div class="inline-keyboard" aria-label="Kaartpunten invoeren"><div class="key-display">'
+        + teamName(keypad.team) + ' <output id="key-value"></output></div><div class="keypad">'
+        + ["1","2","3","4","5","6","7","8","9","clear","0","back"].map(key => {
+          const label = {clear: "Wissen", back: "⌫"}[key] || key;
+          return '<button data-key="' + key + '"' + (key === "back" ? ' aria-label="Laatste cijfer verwijderen"' : "") + ">" + label + "</button>";
+        }).join("") + '</div><p id="key-error" class="error" aria-live="polite"></p><div class="modal-actions">'
+        + button("Annuleren", "cancel-keypad") + button("Gereed", "done-keypad", "yellow") + '</div></div>';
+      $("#key-value").textContent = keypad.value || "–";
+      $("#play-actions").innerHTML = "";
+      return;
+    }
+    input.innerHTML = '<h2 class="gold">ROEM</h2>' + scoreCards(roem, [0, 1].map(team =>
+      '<div class="roem-buttons" data-team="' + team + '">' + ROEM_VALUES.map(value =>
+        '<button data-roem="' + value + '">+' + value + '</button>').join("") + '</div>'
+      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button>'))
+      + fields;
+    const result = calculateRound(round);
+    const eventControls = round.event
+      ? '<div class="event-summary"><strong>' + outcomeLabel(round, result) + '</strong>' + button("Ongedaan maken", "undo-event") + '</div>'
+      : button("Verzaakt", "renounce");
+    $("#play-actions").innerHTML = eventControls + '<div class="secondary-actions">'
+      + button("Tussenstand", "stand") + button("Roem corrigeren", "edit-roem")
+      + button("Gift wijzigen", "edit-gift") + button("Namen wijzigen", "edit-names")
+      + (game.correction ? button("Correctie annuleren", "cancel-edit") : "")
+      + '</div><button class="btn btn-yellow full" data-action="review"' + (!result ? " disabled" : "") + '>Uitslag bekijken</button>';
+  }
+
+  function openKeypad(team) {
+    const cards = cardTotals(roundInUse().points);
+    keypad = {team, value: cards ? String(cards[team]) : ""};
+    renderPlayControls();
+  }
+
+  function keyPress(key) {
+    if (!keypad) return;
+    if (key === "clear") keypad.value = "";
+    else if (key === "back") keypad.value = keypad.value.slice(0, -1);
+    else if (keypad.value.length < 3) keypad.value = (keypad.value + key).replace(/^0+(?=\d)/, "");
+    $("#key-value").textContent = keypad.value || "–";
+    $("#key-error").textContent = "";
+  }
+
+  function finishKeypad() {
+    if (!keypad) return;
+    const points = {team: keypad.team, value: Number(keypad.value)};
+    if (!keypad.value || !cardTotals(points)) {
+      $("#key-error").textContent = "Vul 0 tot en met 162 in.";
+      return;
+    }
+    roundInUse().points = points;
+    keypad = null;
+    save();
+    renderPlay();
+  }
+
+  function showNotice(content, effect = "") {
+    const notice = $("#table-notice");
+    notice.dataset.effect = effect;
+    $("#notice-control").innerHTML = content;
+    $("#notice-mirror").innerHTML = content;
+    if (!notice.open) notice.showModal();
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { if (notice.open) notice.close(); }, NOTICE_DURATION);
+  }
+
+  function addRoem(team, amount) {
+    const round = roundInUse();
+    round.roem.push({team, amount});
+    save();
+    renderPlay();
+    showNotice('<h2>' + teamName(team) + '</h2><strong class="notice-number">+' + amount + '</strong><p>ROEM</p>', "celebrate");
+  }
+
+  function editRoem() {
+    renderRoemLog();
+    $("#roem-dialog").showModal();
+  }
+
+  function renderRoemLog() {
+    const entries = roundInUse().roem;
+    $("#roem-log").innerHTML = entries.length ? entries.map((entry, index) =>
+      '<div class="roem-entry"><strong>' + teamName(entry.team) + ' · +' + entry.amount
+      + (entry.legacy ? ' (eerder totaal)' : '') + '</strong><div class="modal-actions">'
+      + '<button class="btn btn-dark" data-move-roem="' + index + '">Naar ' + teamName(1 - entry.team) + '</button>'
+      + '<button class="btn btn-dark" data-remove-roem="' + index + '">Verwijder</button></div></div>').join("")
+      : '<p>Geen roem toegevoegd.</p>';
+  }
+
+  function changeRoem(index, remove) {
+    const entries = roundInUse().roem;
+    if (!entries[index]) return;
+    if (remove) entries.splice(index, 1);
+    else entries[index].team = 1 - entries[index].team;
+    save();
+    renderPlay();
+    renderRoemLog();
+  }
+
+  function registerEvent(event) {
+    const round = roundInUse();
+    if (round.event) return;
+    round.event = event;
+    save();
+    renderPlay();
+    const label = outcomeLabel(round, calculateRound(round));
+    showNotice('<h2>' + label + '</h2>', event.type === "pit" ? "celebrate" : "warning");
+  }
+
+  function openRenounce() {
+    if (roundInUse().event) return;
+    $("#special-options").innerHTML = TABLE_ORDER.map(id => '<button type="button" data-offender="' + id + '">'
+      + escape(playerLabel(id)) + ' (' + teamName(teamOf(id)) + ')</button>').join("");
+    $("#special-preview").textContent = "";
+    $("#save-special").disabled = true;
+    delete $("#save-special").dataset.seat;
+    $("#special-dialog").showModal();
+  }
+
+  function resultDetails(result, team) {
+    if (result.type === "normal") return '<p>(' + result.roem[team] + ')</p>';
+    if (result.winner !== team) return '<p>(0)</p>';
+    const other = 1 - team;
+    const roem = id => '<span class="roem-source-' + id + '">' + result.roem[id] + '</span>';
+    const terms = (result.bonus ? '<span class="gold">' + result.bonus + '</span>+' : "") + roem(team) + '+' + roem(other);
+    return '<p>(' + terms + ')</p><small>162 kaartpunten'
+      + (result.bonus ? ' · 100 pitbonus' : "") + ' · ' + result.roem[team] + ' eigen roem · '
+      + result.roem[other] + ' van ' + teamName(other) + '</small>';
+  }
+
+  function renderReview() {
+    const round = roundInUse();
+    const result = calculateRound(round);
+    const content = goingInfo(round) + '<h2 class="gold">' + outcomeLabel(round, result) + '</h2>'
+      + scoreCards(result.scores, [0, 1].map(team => resultDetails(result, team)), "large-scores");
+    $("#review-result").innerHTML = content;
+    $("#review-mirror").innerHTML = content;
+  }
+
+  function setStage(stage) {
+    draft().stage = stage;
+    save();
+    show(stage);
+  }
+
+  function acceptScore() {
+    if (screen !== "review") return;
+    const correcting = Boolean(game.correction);
+    if (!confirmRound(game)) return;
+    save();
+    if (correcting) show("overview");
+    else show(isGameFinished(game) ? "final" : "deal");
+  }
+
+  function showStand() {
+    const [us, them] = totals(game.rounds);
+    const done = game.rounds.length;
+    const fixed = game.duration < 1000;
+    const lead = us === them ? "Gelijke stand" : teamName(us > them ? 0 : 1) + " staat " + number(Math.abs(us - them)) + " punten voor.";
+    showNotice('<h2>Tussenstand</h2><p>Na ' + done + (fixed ? " van " + game.duration : "")
+      + ' giftjes</p>' + scoreCards([us, them], undefined, "large-scores") + '<p>' + lead + '</p>'
+      + (fixed ? '<p>Nog ' + Math.max(game.duration - done, 0) + ' giftjes te spelen.</p>' : ""));
+  }
+
+  function renderOverview() {
+    const sum = totals(game.rounds);
+    for (const team of [0, 1]) {
+      $("#overview-team" + team).textContent = game.teams[team];
+      $("#th-team" + team).textContent = game.teams[team];
+      $("#total" + team).textContent = number(sum[team]);
+      $("#foot" + team).textContent = number(sum[team]);
+    }
+    $("#round-table").innerHTML = game.rounds.map((round, index) => {
+      const result = calculateRound(round);
+      const label = round.legacyNote ? escape(round.legacyNote) : (result?.type !== "normal" && result ? outcomeLabel(round, result) : "–");
+      return '<tr data-round-index="' + index + '" tabindex="0" aria-label="Gift ' + (index + 1)
+        + ' corrigeren"><td>' + (index + 1) + '</td><td>' + round.scores[0] + '</td><td>' + round.scores[1] + '</td><td>' + label + '</td></tr>';
+    }).join("") || '<tr><td colspan="4">Nog geen giftjes gespeeld.</td></tr>';
+    $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
+    for (const row of $$("[data-round-index]")) bindCorrectionRow(row);
+  }
+
+  function bindCorrectionRow(row) {
+    let timer;
+    let origin;
+    const cancel = () => clearTimeout(timer);
+    const open = () => openCorrection(Number(row.dataset.roundIndex));
+    row.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      origin = [event.clientX, event.clientY];
+      timer = setTimeout(open, NOTICE_DURATION);
+    });
+    row.addEventListener("pointermove", event => {
+      if (origin && Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) > 12) cancel();
+    });
+    for (const event of ["pointerup", "pointerleave", "pointercancel", "contextmenu"]) {
+      row.addEventListener(event, e => { if (event === "contextmenu") e.preventDefault(); else cancel(); });
+    }
+    row.addEventListener("keydown", event => { if (event.key === "Enter") open(); });
+  }
+
+  function openCorrection(index) {
+    if (game.correction || !game.rounds[index]) return;
+    const copy = JSON.parse(JSON.stringify(game.rounds[index]));
+    copy.stage = "play";
+    game.correction = {index, draft: copy};
+    save();
+    show("play");
+  }
+
+  function cancelCorrection() {
+    game.correction = null;
+    keypad = null;
+    save();
+    show("overview");
+  }
+
+  function renderFinal() {
+    const sum = totals(game.rounds);
+    for (const team of [0, 1]) {
+      $("#final-team" + team).textContent = game.teams[team];
+      $("#final-total" + team).textContent = number(sum[team]);
+    }
+    $("#winner-ribbon").textContent = sum[0] === sum[1]
+      ? "Gelijke eindstand" : game.teams[sum[0] > sum[1] ? 0 : 1] + " wint dit boompje!";
+  }
+
+  function editName(target) {
+    nameTarget = target;
+    const isTeam = target.startsWith("team");
+    const index = Number(target.slice(-1));
+    $("#name-dialog-title").textContent = isTeam ? "Teamnaam wijzigen" : "Naam van speler " + SEATS[index];
+    const setup = setupDraft || game;
+    $("#name-input").value = isTeam ? setup.teams[index] : setup.players[SEATS[index]];
+    $("#name-dialog").showModal();
+    $("#name-input").select();
+  }
+
+  function saveName() {
+    const value = $("#name-input").value.trim();
+    if (!value) return;
+    const index = Number(nameTarget.slice(-1));
+    const setup = setupDraft || game;
+    if (nameTarget.startsWith("team")) setup.teams[index] = value;
+    else setup.players[SEATS[index]] = value;
+    if (!setupDraft) save();
+    refreshNames();
+  }
+
+  function message(title, html) {
+    $("#message-title").textContent = title;
+    $("#message-body").innerHTML = html;
+    $("#message-dialog").showModal();
+  }
+
+  const actions = {
+    "new-game": beginGame,
+    "continue-game": resume,
+    "setup-back": leaveSetup,
+    "save-setup": saveSetup,
+    "leave-deal": () => {
+      if (game.correction) return cancelCorrection();
+      const round = roundInUse();
+      if (round?.returnToPlay && round.suit && round.going) {
+        delete round.returnToPlay;
+        setStage("play");
+      }
+      else show("home");
+    },
+    "start-round": () => {
+      const round = roundInUse();
+      if (!round?.going || !round.suit) return;
+      delete round.returnToPlay;
+      setStage("play");
+    },
+    "stand": showStand,
+    "edit-names": () => { namesBack = screen; show("setup"); },
+    "edit-gift": () => { roundInUse().returnToPlay = true; setStage("deal"); },
+    "edit-roem": editRoem,
+    "renounce": openRenounce,
+    "undo-event": () => { roundInUse().event = null; save(); renderPlay(); },
+    "cancel-keypad": () => { keypad = null; renderPlayControls(); },
+    "done-keypad": finishKeypad,
+    "review": () => { if (calculateRound(roundInUse())) setStage("review"); },
+    "reject-score": () => setStage("play"),
+    "accept-score": acceptScore,
+    "cancel-edit": cancelCorrection,
+    "show-overview": () => { overviewBack = screen; show("overview"); },
+    "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
+    "overview-next": resume,
+    "show-rules": () => message("Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
+    "show-help": () => message("Bediening", "<p>Kies een team om kaartpunten in te voeren. Controleer de uitslag samen en bevestig met JA. Houd een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
+    "show-info": () => message("Klaverjas Scorekeeper", "<p>Praktijktest V0.1. Spelgegevens worden lokaal bewaard. Uitgebreide historie en delen volgen later.</p>")
+  };
+
+  document.addEventListener("click", event => {
+    const el = event.target.closest("button");
+    if (!el || el.disabled) return;
+    const d = el.dataset;
+    if (d.action) actions[d.action]?.();
+    else if (d.edit) editName(d.edit);
+    else if (d.suit) { draft().suit = d.suit; save(); updateDealSelection(); }
+    else if (d.goingPlayer) { draft().going = d.goingPlayer; save(); updateDealSelection(); }
+    else if (d.pointsTeam !== undefined) openKeypad(Number(d.pointsTeam));
+    else if (d.key) keyPress(d.key);
+    else if (d.roem) addRoem(Number(el.parentElement.dataset.team), Number(d.roem));
+    else if (d.pitTeam !== undefined) registerEvent({type: "pit", team: Number(d.pitTeam)});
+    else if (d.moveRoem !== undefined) changeRoem(Number(d.moveRoem), false);
+    else if (d.removeRoem !== undefined) changeRoem(Number(d.removeRoem), true);
+    else if (d.offender) {
+      $("#save-special").dataset.seat = d.offender;
+      $("#save-special").disabled = false;
+      $("#special-preview").textContent = game.players[d.offender] + " heeft verzaakt.";
+      $$("[data-offender]").forEach(option => option.classList.toggle("selected", option === el));
+    }
+  });
+
+  $("#dealer-select").addEventListener("change", event => {
+    const id = event.target.value;
+    if (!SEATS.includes(id)) return;
+    draft().dealer = id;
+    if (!game.correction) {
+      game.dealer = id;
+      if (!game.rounds.length) game.firstDealer = id;
+    }
+    $("#first-speaker").textContent = playerLabel(nextDealer(id));
+    save();
+  });
+  $("#save-special").addEventListener("click", event => {
+    const seat = event.target.dataset.seat;
+    if (!SEATS.includes(seat)) return;
+    $("#special-dialog").close();
+    registerEvent({type: "renounce", seat});
+  });
+  $("#name-dialog form").addEventListener("submit", event => {
+    if (event.submitter?.value !== "cancel") saveName();
+  });
+  $("#table-notice").addEventListener("cancel", event => event.preventDefault());
+  document.addEventListener("visibilitychange", syncWakeLock);
+  $("#round-count").value = "16";
+  show("home");
+}
