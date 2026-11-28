@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#002d22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Klaverjas Scorekeeper V0.1</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <section id="screen-home" class="screen active" aria-labelledby="home-title">
+      <div class="home-mark" aria-hidden="true"><span class="club">♣</span><span class="heart">♥</span><span class="spade">♠</span><span class="diamond">♦</span></div>
+      <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
+      <div class="home-actions">
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw boompje</button>
+        <button class="btn btn-dark btn-large" data-action="continue-game">Verdergaan</button>
+        <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
+        <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
+      </div>
+      <div class="home-footer">
+        <button class="round-button" data-action="show-help" aria-label="Hulp">?</button>
+        <span class="version">V0.1</span>
+        <button class="round-button" data-action="show-info" aria-label="Informatie">i</button>
+      </div>
+    </section>
+
+    <section id="screen-setup" class="screen" aria-labelledby="setup-title">
+      <header class="screen-header"><button class="back" data-action="home" aria-label="Terug">‹</button><h2 id="setup-title">Nieuw boompje</h2></header>
+      <div class="panel">
+        <label for="round-count">Spelduur</label>
+        <select id="round-count"><option value="16">16 giftjes</option><option value="20">20 giftjes</option><option value="24">24 giftjes</option></select>
+      </div>
+      <div class="team-setup team-us">
+        <label>Teamnaam</label><button class="team-name" data-edit="team0">WIJ <span>✎</span></button>
+        <label for="player-0">Spelers</label><button class="name-field" data-edit="player0"><span id="player-0">Speler 1</span><span>✎</span></button>
+        <button class="name-field" data-edit="player1"><span id="player-1">Speler 2</span><span>✎</span></button>
+      </div>
+      <div class="team-setup team-them">
+        <label>Teamnaam</label><button class="team-name" data-edit="team1">ZIJ <span>✎</span></button>
+        <label for="player-2">Spelers</label><button class="name-field" data-edit="player2"><span id="player-2">Speler A</span><span>✎</span></button>
+        <button class="name-field" data-edit="player3"><span id="player-3">Speler B</span><span>✎</span></button>
+      </div>
+      <button class="btn btn-primary btn-bottom" data-action="save-setup">Starten</button>
+    </section>
+
+    <section id="screen-deal" class="screen" aria-labelledby="deal-title">
+      <header class="screen-header"><button class="back" data-action="setup" aria-label="Terug">‹</button><h2 id="deal-title">Gift 1 van 16</h2></header>
+      <div class="panel dealer-panel"><span>Dealer:</span><strong id="dealer-name">Speler B</strong><button data-action="change-dealer" aria-label="Dealer wijzigen">✎</button></div>
+      <p class="muted center">Als eerste zeggen: <strong id="first-speaker">Speler 1</strong></p>
+      <hr>
+      <h3>Troefkleur kiezen</h3>
+      <div class="suit-picker" role="group" aria-label="Troefkleur">
+        <button data-suit="♥" class="red">♥</button><button data-suit="♠">♠</button><button data-suit="♦" class="red">♦</button><button data-suit="♣">♣</button>
+      </div>
+      <h3>Wie gaat?</h3>
+      <div id="player-picker" class="player-picker"></div>
+      <button id="start-round" class="btn btn-yellow btn-bottom" data-action="start-round" disabled>Start gift 1</button>
+    </section>
+
+    <section id="screen-play" class="screen duo-screen" aria-labelledby="play-title">
+      <div id="mirror-view" class="mirror-view" aria-hidden="true"></div>
+      <div class="divider"></div>
+      <div class="control-view">
+        <p id="round-status" class="round-status">Gift 1/16 · Stand 0 – 0</p>
+        <div class="going-card"><span class="suit-card" id="play-suit">♥</span><div><small>GAAT</small><strong id="going-label">WIJ – Speler 1</strong></div></div>
+        <h2 id="play-title" class="gold">ROEM</h2>
+        <div class="score-columns">
+          <section class="score-card us"><h3 id="play-team0">WIJ</h3><output id="roem0">0</output><div class="roem-buttons" data-team="0"><button>+20</button><button>+40</button><button>+50</button><button>+70</button><button>+100</button><button>+200</button></div></section>
+          <section class="score-card them"><h3 id="play-team1">ZIJ</h3><output id="roem1">0</output><div class="roem-buttons" data-team="1"><button>+20</button><button>+40</button><button>+50</button><button>+70</button><button>+100</button><button>+200</button></div></section>
+        </div>
+        <div class="special-actions"><button data-special="renounce"><span>⚠</span>Verzaakt</button><button data-special="wet"><span>💧</span>Nat</button><button data-special="pit"><span>🏆</span>Pit</button></div>
+        <button class="btn btn-light points-button" data-action="enter-points">Spel afgelopen – punten invoeren</button>
+        <p class="hold-hint">3 seconden ingedrukt houden = vorige gift corrigeren</p>
+      </div>
+    </section>
+
+    <section id="screen-overview" class="screen" aria-labelledby="overview-title">
+      <header class="screen-header"><button class="back" data-action="overview-back" aria-label="Terug">‹</button><h2 id="overview-title">Puntenoverzicht</h2></header>
+      <div class="total-banner"><div><span id="overview-team0">WIJ</span><strong id="total0">0</strong></div><div><span id="overview-team1">ZIJ</span><strong id="total1">0</strong></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Gift</th><th id="th-team0">WIJ</th><th id="th-team1">ZIJ</th><th>Bijzonderheid</th></tr></thead><tbody id="round-table"></tbody><tfoot><tr><th>Totaal</th><th id="foot0">0</th><th id="foot1">0</th><th></th></tr></tfoot></table></div>
+      <p class="hold-hint">Houd een gift 3 seconden ingedrukt om te corrigeren.</p>
+      <button id="overview-next" class="btn btn-primary btn-bottom" data-action="overview-next">Verder</button>
+    </section>
+
+    <section id="screen-final" class="screen final-screen" aria-labelledby="final-title">
+      <div class="crown">♛</div><h1 id="final-title">Einduitslag</h1>
+      <div class="total-banner final"><div><span id="final-team0">WIJ</span><strong id="final-total0">0</strong></div><div><span id="final-team1">ZIJ</span><strong id="final-total1">0</strong></div></div>
+      <div id="winner-ribbon" class="winner-ribbon">Gefeliciteerd!</div>
+      <button class="btn btn-primary btn-large" data-action="new-game">Nieuw boompje</button>
+      <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
+    </section>
+  </main>
+
+  <dialog id="name-dialog" class="modal"><form method="dialog"><h2 id="name-dialog-title">Naam wijzigen</h2><input id="name-input" maxlength="24" autocomplete="off"><div class="modal-actions"><button value="cancel" class="btn btn-dark">Annuleren</button><button id="save-name" value="default" class="btn btn-primary">Opslaan</button></div></form></dialog>
+
+  <dialog id="points-dialog" class="modal"><form method="dialog"><h2 id="points-title">Punten invoeren</h2><p>Getelde kaartpunten van het gaande team<br><strong>(totaal 162)</strong></p><output id="points-display" class="number-display">0</output><div id="keypad" class="keypad"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" data-key="clear">C</button><button type="button">0</button><button type="button" data-key="back">⌫</button></div><p id="points-error" class="error" aria-live="polite"></p><div class="modal-actions"><button value="cancel" class="btn btn-dark">Annuleren</button><button id="save-points" type="button" class="btn btn-yellow">Opslaan</button></div></form></dialog>
+
+  <dialog id="special-dialog" class="modal special-modal"><form method="dialog"><div id="special-icon" class="special-icon">⚠</div><h2 id="special-title">Wie heeft verzaakt?</h2><div id="special-options" class="choice-list"></div><div id="special-preview" class="special-preview"></div><div class="modal-actions"><button value="cancel" class="btn btn-dark">Annuleren</button><button id="save-special" type="button" class="btn btn-primary" disabled>Bevestigen</button></div></form></dialog>
+
+  <dialog id="message-dialog" class="modal"><form method="dialog"><h2 id="message-title">Informatie</h2><div id="message-body" class="message-body"></div><button value="default" class="btn btn-primary full">Sluiten</button></form></dialog>
+
+  <div id="intermission" class="intermission" hidden><p>Stand na gift <span id="intermission-round">1</span></p><div class="intermission-scores"><div><span id="inter-team0">WIJ</span><strong id="inter-score0">0</strong></div><div><span id="inter-team1">ZIJ</span><strong id="inter-score1">0</strong></div></div><small>Volgende gift wordt klaargezet…</small></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
