@@ -434,14 +434,20 @@ function init() {
 
   function showNotice(content, effect = "") {
     const notice = $("#table-notice");
+    const playersOnly = effect === "roem" || effect === "pit" || effect === "warning";
     notice.dataset.effect = effect;
+    notice.dataset.layout = playersOnly ? "players" : "duo";
     const bursts = '<i class="firework"></i>'.repeat(effect === "pit" ? 5 : 3);
     const balloons = '<i class="balloon"></i>'.repeat(effect === "pit" ? 5 : 0);
     const celebration = effect === "roem" || effect === "pit"
       ? '<div class="celebration" aria-hidden="true">' + bursts + balloons + '</div>' : "";
-    const panel = celebration + content;
-    $("#notice-control").innerHTML = panel;
-    $("#notice-mirror").innerHTML = panel;
+    const warning = effect === "warning" ? '<span class="notice-warning-icon" aria-hidden="true">⚠</span>' : "";
+    const mirror = $("#notice-mirror");
+    const control = $("#notice-control");
+    mirror.innerHTML = celebration + warning + content;
+    mirror.setAttribute("aria-hidden", String(!playersOnly));
+    control.hidden = playersOnly;
+    control.innerHTML = playersOnly ? "" : content;
     if (!notice.open) notice.showModal();
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { if (notice.open) notice.close(); }, NOTICE_DURATION);
