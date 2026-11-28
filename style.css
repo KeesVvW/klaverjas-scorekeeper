@@ -19,15 +19,9 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 @media (min-width:700px){body{padding:24px}.app-shell{min-height:calc(100dvh - 48px);border:2px solid #71827d;border-radius:34px;box-shadow:0 20px 70px #000}.screen{min-height:calc(100dvh - 52px)}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-.home-mark .club, .home-mark .spade,
 .suit-picker [data-suit="♠"], .suit-picker [data-suit="♣"] {
   color: #000;
   background: #e1e8e3;
-}
-.home-mark .club, .home-mark .spade {
-  display: inline-block;
-  min-width: 1em;
-  border-radius: .2em;
 }
 .suit-picker [data-suit="♠"].selected,
 .suit-picker [data-suit="♣"].selected {
@@ -77,7 +71,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .mirror-cards .score-card output { font-size: clamp(1.65rem, 4dvh, 2.45rem); }
 .duo-screen .roem-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .duo-screen .roem-buttons button, .pit-button { padding: 5px 2px; min-height: 32px; font-size: .875rem; }
-.pit-button { width: 100%; margin-top: 4px; border: 1px solid #ffffff55; border-radius: 9px; background: #0004; color: var(--gold); font-weight: 900; }
+.roem-buttons button.pit-button { background: #0005; color: var(--gold); }
 .pit-button:disabled { opacity: .45; }
 .card-fields { margin-top: 5px; }
 .card-input { border: 0; border-radius: 10px; background: #f6f7f3; color: #111; min-height: 38px; padding: 4px; }
@@ -125,3 +119,72 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   .duo-screen .suit-card { height: 33px; width: 33px; }
   .duo-screen .large-scores output { font-size: 1.85rem; }
 }
+
+.card-fan {
+  --card-width: clamp(46px, 15vw, 63px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 3px 0 17px;
+  margin-top: clamp(12px, 5dvh, 40px);
+  line-height: 1;
+  letter-spacing: 0;
+}
+.fan-card {
+  position: relative;
+  flex: 0 0 var(--card-width);
+  aspect-ratio: 5 / 7;
+  border-radius: 8px;
+  border: 1px solid #d9d7cc;
+  background: linear-gradient(145deg, #fff, #eeeae1);
+  color: #171717;
+  box-shadow: 0 2px 5px #14150a70;
+  transform: translateY(var(--drop)) rotate(var(--tilt));
+  transform-origin: center 85%;
+}
+.fan-card + .fan-card { margin-left: calc(var(--card-width) * -.56); }
+.fan-card.fan-red { color: #bd1420; }
+.fan-card b {
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  font: 800 clamp(13px, 4vw, 19px)/.95 Georgia, serif;
+}
+.fan-card small { display: block; font-size: .86em; }
+.fan-card > span { position: absolute; top: 48%; left: 49%; transform: translate(-50%, -34%); font-size: clamp(21px, 7vw, 35px); }
+#screen-home h1 { margin: 6px 0 16px; font-size: clamp(1.8rem, 8vw, 2.3rem); line-height: 1.1; }
+#screen-home h1 span { font-size: .88em; }
+
+.duo-screen .going-mirror {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(8px, 3vw, 16px);
+  padding: 4px 8px;
+}
+#mirror-view {
+  height: auto;
+  min-height: clamp(175px, 30dvh, 260px);
+}
+.duo-screen .going-mirror .suit-card {
+  width: clamp(48px, min(17vw, 9dvh), 74px);
+  height: auto;
+  aspect-ratio: 5 / 7;
+  border: 1px solid #e8e5df;
+  border-radius: 8px;
+  font-size: clamp(2.4rem, 13vw, 4.25rem);
+  line-height: 1;
+}
+.going-player { min-width: 0; }
+.going-player > * { display: block; overflow-wrap: anywhere; }
+.duo-screen .going-player strong { font-size: clamp(1.5rem, 7.5vw, 2.55rem); line-height: 1.04; }
+.going-player > span { font-size: clamp(1rem, 4.4vw, 1.5rem); font-weight: 750; }
+.duo-screen .going-player small { font-size: .95rem; }
+.mirror-view:has(.mirror-cards) .going-mirror .suit-card { width: clamp(30px, 10vw, 43px); font-size: 1.6rem; }
+.mirror-view:has(.mirror-cards) .going-player strong { font-size: clamp(1rem, 5vw, 1.55rem); }
+.mirror-view:has(.mirror-cards) .going-player > span { font-size: .9rem; }
+.mirror-view:has(.mirror-cards) .going-player small { font-size: .8rem; }
+.duo-screen .going-control { justify-content: start; align-items: center; gap: 7px; }
+.going-rows { flex: 1; min-width: 0; }
+.going-rows > div { display: grid; grid-template-columns: minmax(0, 3fr) minmax(4.5rem, 2fr); gap: 7px; align-items: baseline; }
+.duo-screen .going-rows strong, .duo-screen .going-rows small { font-size: .875rem; }
+.going-rows strong span { color: #d2e5dd; font-weight: 650; }

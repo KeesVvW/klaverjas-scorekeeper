@@ -238,7 +238,7 @@ function init() {
     $$('[data-edit^="team"]').forEach((el, team) => { el.firstChild.textContent = setup.teams[team] + " "; });
     SEATS.forEach((id, index) => {
       const name = setup.players[id];
-      $("#player-" + index).textContent = name === DEFAULT_PLAYERS[id] ? name : id + " · " + name;
+      $("#player-" + index).textContent = name === DEFAULT_PLAYERS[id] ? name : id + " - " + name;
     });
   }
 
@@ -312,12 +312,24 @@ function init() {
     $("#start-round").disabled = !(SUITS.includes(round?.suit) && SEATS.includes(round?.going));
   }
 
-  function goingInfo(round, withLead = false) {
-    const who = teamName(teamOf(round.going)) + " · " + escape(playerLabel(round.going));
+  function goingInfo(round, view = "review") {
+    const player = escape(game.players[round.going]);
+    const team = teamName(teamOf(round.going));
     const suitColor = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
-    return '<p class="round-status">' + giftLabel() + '</p><div class="going-card">'
-      + '<span class="suit-card ' + suitColor + '">' + escape(round.suit) + '</span><div><small>GAAT</small><strong>' + who
-      + '</strong>' + (withLead ? '<small>Komt uit: ' + escape(playerLabel(nextDealer(round.dealer))) + '</small>' : "") + '</div></div>';
+    const suit = '<span class="suit-card ' + suitColor + '">' + escape(round.suit) + '</span>';
+    const heading = '<p class="round-status">' + giftLabel() + '</p>';
+    if (view === "mirror") {
+      return heading + '<div class="going-card going-mirror">' + suit + '<div class="going-player"><strong>'
+        + player + '</strong><span>' + team + '</span><small>gaat</small></div></div>';
+    }
+    if (view === "control") {
+      const lead = escape(game.players[nextDealer(round.dealer)]);
+      return heading + '<div class="going-card going-control">' + suit + '<div class="going-rows">'
+        + '<div><strong>' + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
+        + '<div><strong>' + lead + '</strong><small>Komt uit</small></div></div></div>';
+    }
+    return heading + '<div class="going-card">' + suit + '<div><small>GAAT</small><strong>'
+      + team + ' · ' + escape(playerLabel(round.going)) + '</strong></div></div>';
   }
 
   function scoreCards(values, details = ["", ""], extra = "") {
@@ -341,12 +353,12 @@ function init() {
       content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + ' · Kaartpunten</p>'
         + scoreCards(cards, undefined, "mirror-cards");
     } else if (result) content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + '</p>';
-    $("#mirror-view").innerHTML = goingInfo(round) + content;
+    $("#mirror-view").innerHTML = goingInfo(round, "mirror") + content;
   }
 
   function renderPlay() {
     const round = roundInUse();
-    $("#play-heading").innerHTML = goingInfo(round, true);
+    $("#play-heading").innerHTML = goingInfo(round, "control");
     renderMirror(round);
     renderPlayControls();
   }
@@ -375,8 +387,8 @@ function init() {
     }
     input.innerHTML = '<h2 class="gold">ROEM</h2>' + scoreCards(roem, [0, 1].map(team =>
       '<div class="roem-buttons" data-team="' + team + '">' + ROEM_VALUES.map(value =>
-        '<button data-roem="' + value + '">+' + value + '</button>').join("") + '</div>'
-      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button>'))
+        '<button data-roem="' + value + '">+' + value + '</button>').join("")
+      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button></div>'))
       + fields;
     const result = calculateRound(round);
     const eventControls = round.event
@@ -653,7 +665,10 @@ function init() {
     "overview-next": resume,
     "show-rules": () => message("Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
     "show-help": () => message("Bediening", "<p>Kies een team om kaartpunten in te voeren. Controleer de uitslag samen en bevestig met JA. Houd een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
-    "show-info": () => message("Klaverjas Scorekeeper", "<p>Praktijktest V0.1. Spelgegevens worden lokaal bewaard. Uitgebreide historie en delen volgen later.</p>")
+    "show-info": () => {
+      const version = escape($('meta[name="app-version"]')?.content);
+      message("Klaverjas Scorekeeper", "<p>Praktijktest " + version + ". Spelgegevens worden lokaal bewaard. Uitgebreide historie en delen volgen later.</p>");
+    }
   };
 
   document.addEventListener("click", event => {
