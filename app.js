@@ -312,16 +312,16 @@ function init() {
     $("#start-round").disabled = !(SUITS.includes(round?.suit) && SEATS.includes(round?.going));
   }
 
+  function suitCard(suit) {
+    const color = /[♥♦]/.test(suit) ? "red-suit" : "black-suit";
+    return '<span class="suit-card ' + color + '">' + escape(suit) + '</span>';
+  }
+
   function goingInfo(round, view = "review") {
     const player = escape(game.players[round.going]);
     const team = teamName(teamOf(round.going));
-    const suitColor = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
-    const suit = '<span class="suit-card ' + suitColor + '">' + escape(round.suit) + '</span>';
+    const suit = suitCard(round.suit);
     const heading = '<p class="round-status">' + giftLabel() + '</p>';
-    if (view === "mirror") {
-      return heading + '<div class="going-card going-mirror">' + suit + '<div class="going-player"><strong>'
-        + player + '</strong><span>' + team + '</span><small>gaat</small></div></div>';
-    }
     if (view === "control") {
       const lead = escape(game.players[nextDealer(round.dealer)]);
       return heading + '<div class="going-card going-control">' + suit + '<div class="going-rows">'
@@ -348,12 +348,15 @@ function init() {
   function renderMirror(round) {
     const result = calculateRound(round);
     const cards = cardTotals(round.points);
-    let content = '<h2 class="gold">ROEM</h2>' + scoreCards(roemTotals(round.roem), undefined, "large-scores");
+    const player = escape(game.players[round.going]);
+    let content = '<div class="mirror-layout"><div class="mirror-trump"><strong>' + player + '</strong>'
+      + suitCard(round.suit) + '</div><div class="mirror-roem"><h2 class="gold">ROEM</h2>'
+      + scoreCards(roemTotals(round.roem), undefined, "large-scores") + '</div></div>';
     if (cards) {
       content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + ' · Kaartpunten</p>'
         + scoreCards(cards, undefined, "mirror-cards");
     } else if (result) content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + '</p>';
-    $("#mirror-view").innerHTML = goingInfo(round, "mirror") + content;
+    $("#mirror-view").innerHTML = content;
   }
 
   function renderPlay() {
@@ -432,8 +435,13 @@ function init() {
   function showNotice(content, effect = "") {
     const notice = $("#table-notice");
     notice.dataset.effect = effect;
-    $("#notice-control").innerHTML = content;
-    $("#notice-mirror").innerHTML = content;
+    const bursts = '<i class="firework"></i>'.repeat(effect === "pit" ? 5 : 3);
+    const balloons = '<i class="balloon"></i>'.repeat(effect === "pit" ? 5 : 0);
+    const celebration = effect === "roem" || effect === "pit"
+      ? '<div class="celebration" aria-hidden="true">' + bursts + balloons + '</div>' : "";
+    const panel = celebration + content;
+    $("#notice-control").innerHTML = panel;
+    $("#notice-mirror").innerHTML = panel;
     if (!notice.open) notice.showModal();
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { if (notice.open) notice.close(); }, NOTICE_DURATION);
@@ -444,7 +452,7 @@ function init() {
     round.roem.push({team, amount});
     save();
     renderPlay();
-    showNotice('<h2>' + teamName(team) + '</h2><strong class="notice-number">+' + amount + '</strong><p>ROEM</p>', "celebrate");
+    showNotice('<h2>' + teamName(team) + '</h2><strong class="notice-number">+' + amount + '</strong><p>ROEM</p>', "roem");
   }
 
   function editRoem() {
@@ -479,7 +487,7 @@ function init() {
     save();
     renderPlay();
     const label = outcomeLabel(round, calculateRound(round));
-    showNotice('<h2>' + label + '</h2>', event.type === "pit" ? "celebrate" : "warning");
+    showNotice('<h2>' + label + '</h2>', event.type === "pit" ? "pit" : "warning");
   }
 
   function openRenounce() {
