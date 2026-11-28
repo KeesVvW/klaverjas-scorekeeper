@@ -11,7 +11,16 @@
 <body>
   <main id="app" class="app-shell">
     <section id="screen-home" class="screen active" aria-labelledby="home-title">
-      <div class="home-mark" aria-hidden="true"><span class="club">♣</span><span class="heart">♥</span><span class="spade">♠</span><span class="diamond">♦</span></div>
+      <div class="home-mark card-fan" aria-hidden="true">
+        <span class="fan-card" style="--tilt:-26deg;--drop:15px"><b>A<small>♣</small></b><span>♣</span></span>
+        <span class="fan-card" style="--tilt:-19deg;--drop:7px"><b>B<small>♣</small></b><span>♣</span></span>
+        <span class="fan-card" style="--tilt:-12deg;--drop:2px"><b>9<small>♣</small></b><span>♣</span></span>
+        <span class="fan-card fan-red" style="--tilt:-4deg;--drop:0px"><b>10<small>♥</small></b><span>♥</span></span>
+        <span class="fan-card" style="--tilt:4deg;--drop:0px"><b>H<small>♠</small></b><span>♠</span></span>
+        <span class="fan-card" style="--tilt:12deg;--drop:2px"><b>8<small>♠</small></b><span>♠</span></span>
+        <span class="fan-card fan-red" style="--tilt:19deg;--drop:7px"><b>10<small>♦</small></b><span>♦</span></span>
+        <span class="fan-card fan-red" style="--tilt:26deg;--drop:15px"><b>B<small>♦</small></b><span>♦</span></span>
+      </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
         <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw boompje</button>
@@ -39,13 +48,13 @@
       </div>
       <div class="team-setup team-us">
         <label>Teamnaam</label><button class="team-name" data-edit="team0">WIJ <span>✎</span></button>
-        <label>Spelers</label><button class="name-field" data-edit="player0"><span><strong>1 · </strong><span id="player-0">Speler 1</span></span><span aria-hidden="true">✎</span></button>
-        <button class="name-field" data-edit="player1"><span><strong>2 · </strong><span id="player-1">Speler 2</span></span><span aria-hidden="true">✎</span></button>
+        <label>Spelers</label><button class="name-field" data-edit="player0"><span id="player-0">Speler 1</span><span aria-hidden="true">✎</span></button>
+        <button class="name-field" data-edit="player1"><span id="player-1">Speler 2</span><span aria-hidden="true">✎</span></button>
       </div>
       <div class="team-setup team-them">
         <label>Teamnaam</label><button class="team-name" data-edit="team1">ZIJ <span>✎</span></button>
-        <label>Spelers</label><button class="name-field" data-edit="player2"><span><strong>A · </strong><span id="player-2">Speler A</span></span><span aria-hidden="true">✎</span></button>
-        <button class="name-field" data-edit="player3"><span><strong>B · </strong><span id="player-3">Speler B</span></span><span aria-hidden="true">✎</span></button>
+        <label>Spelers</label><button class="name-field" data-edit="player2"><span id="player-2">Speler A</span><span aria-hidden="true">✎</span></button>
+        <button class="name-field" data-edit="player3"><span id="player-3">Speler B</span><span aria-hidden="true">✎</span></button>
       </div>
       <button id="save-setup" class="btn btn-primary btn-bottom" data-action="save-setup">Starten</button>
     </section>
