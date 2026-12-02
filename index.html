@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V1.6 -->
+<!-- Klaverjas Scorekeeper V1.7 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V1.6">
-  <title>Klaverjas Scorekeeper V1.6</title>
-  <link rel="stylesheet" href="style.css?v=1.6">
+  <meta name="app-version" content="V1.7">
+  <title>Klaverjas Scorekeeper V1.7</title>
+  <link rel="stylesheet" href="style.css?v=1.7">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,22 +25,22 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V1.6</span></button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V1.7</span></button>
         <button class="btn btn-dark btn-large" data-action="continue-game">Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
       </div>
       <div class="home-footer">
         <button class="round-button" data-action="show-help" aria-label="Hulp">?</button>
-        <button class="round-button" data-action="show-info" aria-label="Informatie">i</button>
       </div>
     </section>
 
     <section id="screen-setup" class="screen" aria-labelledby="setup-title">
       <header class="screen-header"><button class="back" data-action="setup-back" aria-label="Terug">‹</button><h2 id="setup-title">Nieuw boompje</h2></header>
       <div id="duration-panel" class="panel">
-        <label for="round-count">Spelduur</label>
-        <select id="round-count">
+        <label for="duration-display">Spelduur</label>
+        <button type="button" class="view-picker" id="duration-display" data-action="choose-duration" aria-haspopup="dialog">16 giftjes</button>
+        <select id="round-count" hidden>
           <option value="16" selected>16 giftjes</option>
           <option value="8">8 giftjes</option>
           <option value="1000">1.000 punten</option>
@@ -62,7 +62,7 @@
 
     <section id="screen-deal" class="screen" aria-labelledby="deal-title">
       <header class="screen-header"><button class="back" data-action="leave-deal" aria-label="Terug">‹</button><h2 id="deal-title">Gift 1 van 16</h2></header>
-      <div class="panel"><label for="dealer-select">Deler</label><select id="dealer-select"></select></div>
+      <div class="panel"><label for="dealer-display">Deler</label><button type="button" class="view-picker" id="dealer-display" data-action="choose-dealer" aria-haspopup="dialog">Speler A</button><select id="dealer-select" hidden></select></div>
       <p class="muted center">Als eerste zeggen: <strong id="first-speaker">2 · Speler 2</strong></p>
       <hr>
       <h3>Troefkleur kiezen</h3>
@@ -118,9 +118,34 @@
 
   <dialog id="roem-dialog" class="modal"><h2>Roem corrigeren</h2><div id="roem-log"></div><form method="dialog"><button class="btn btn-primary full">Gereed</button></form></dialog>
   <dialog id="message-dialog" class="modal"><form method="dialog"><h2 id="message-title">Informatie</h2><div id="message-body" class="message-body"></div><button value="default" class="btn btn-primary full">Sluiten</button></form></dialog>
+  <dialog id="info-dialog" class="modal" aria-labelledby="info-title">
+    <form method="dialog">
+      <h2 id="info-title">Klaverjas Scorekeeper</h2>
+      <p>Praktijktest <span id="info-version">V1.7</span>. Spelgegevens worden lokaal bewaard.</p>
+      <label class="screen-number-setting"><input id="screen-number-setting" type="checkbox" role="switch"> Toon schermnummers</label>
+      <button class="btn btn-primary full">Sluiten</button>
+    </form>
+  </dialog>
+  <dialog id="confirm-new-dialog" class="modal" aria-labelledby="confirm-new-title">
+    <form method="dialog">
+      <h2 id="confirm-new-title">Nieuw boompje?</h2>
+      <p>Dit boompje is nog bezig. Wil je een nieuw boompje starten?</p>
+      <div class="modal-actions"><button class="btn btn-dark">Annuleren</button><button type="button" class="btn btn-yellow" data-action="confirm-new">Nieuw boompje</button></div>
+    </form>
+  </dialog>
+  <dialog id="picker-dialog" class="modal" aria-labelledby="picker-title">
+    <h2 id="picker-title"></h2>
+    <div id="picker-choices" class="choice-list"></div>
+    <form method="dialog"><button class="btn btn-dark full">Annuleren</button></form>
+  </dialog>
 
   <dialog id="table-notice" class="table-notice" aria-label="Tafelmelding"><div id="notice-mirror" class="notice-mirror" aria-hidden="true"></div><div id="notice-control"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=1.6"></script>
+  <div id="view-chrome">
+    <output id="view-number" hidden></output>
+    <button id="info-button" type="button" class="round-button" data-action="show-info" aria-label="Informatie">i</button>
+  </div>
+  <script src="schermregister.js?v=1.7"></script>
+  <script src="app.js?v=1.7"></script>
 </body>
 </html>

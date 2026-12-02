@@ -1,6 +1,7 @@
 "use strict";
 
 const STORAGE_KEY = "klaverjas-scorekeeper-v0.1";
+const SCREEN_NUMBER_KEY = "klaverjas-scorekeeper-screen-numbers";
 const SEATS = ["1", "2", "A", "B"];
 const TABLE_ORDER = ["A", "2", "B", "1"];
 const SUITS = ["♥", "♠", "♦", "♣"];
@@ -168,6 +169,15 @@ function init() {
   let noticeTimer;
   let wakeLock;
   let wakePending = false;
+  const views = new Map(SCREEN_REGISTER.filter(view => view.status === "in gebruik").map(view => [view.key, view]));
+  const dialogs = new Map();
+  const observedDialogs = new WeakSet();
+  let showNumbers = false;
+  let storageWarning = false;
+  let warningTimer;
+  let picker;
+  try { showNumbers = localStorage.getItem(SCREEN_NUMBER_KEY) === "true"; }
+  catch { /* Numbering defaults to off when browser storage is unavailable. */ }
   const roundInUse = () => game.correction?.draft || game.current;
   const roundNumber = () => (game.correction?.index ?? game.rounds.length) + 1;
   const number = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -182,12 +192,61 @@ function init() {
     '<button class="btn btn-' + style + '" data-action="' + action + '">' + label + '</button>';
   const isInProgress = () => game.started && (!isGameFinished(game) || Boolean(game.correction));
 
+  function currentScreenKey() {
+    if (screen === "setup" && namesBack) return "names";
+    if (screen === "deal" && (game.correction || roundInUse()?.returnToPlay)) return "deal-edit";
+    if (screen === "play") {
+      if (keypad) return keypad.invalid ? "keypad-error" : "keypad";
+      if (game.correction) return "play-edit";
+    }
+    return screen;
+  }
+
+  function syncView() {
+    const top = [...dialogs].reverse().find(([dialog]) => dialog.open);
+    const key = storageWarning ? "storage-warning" : (top?.[1] || currentScreenKey());
+    const host = top?.[0] || $("#app");
+    const chrome = $("#view-chrome");
+    const badge = $("#view-number");
+    const toast = $("#toast");
+    if (chrome.parentElement !== host) host.append(chrome);
+    if (toast.parentElement !== host) host.append(toast);
+    $("#info-button").hidden = top?.[1] === "info";
+    badge.hidden = !showNumbers;
+    badge.textContent = "Scherm " + views.get(key).number;
+  }
+
+  function showDialog(selector, key) {
+    const dialog = $(selector);
+    if (!observedDialogs.has(dialog)) {
+      observedDialogs.add(dialog);
+      dialog.addEventListener("close", () => {
+        if (!dialog.open) dialogs.delete(dialog);
+        syncView();
+      });
+    }
+    dialogs.delete(dialog);
+    dialogs.set(dialog, key);
+    if (!dialog.open) dialog.showModal();
+    syncView();
+  }
+
+  function showStorageWarning() {
+    storageWarning = true;
+    $("#toast").textContent = "Lokaal opslaan is niet beschikbaar. Houd dit tabblad open.";
+    $("#toast").classList.add("show");
+    syncView();
+    clearTimeout(warningTimer);
+    warningTimer = setTimeout(() => {
+      storageWarning = false;
+      $("#toast").classList.remove("show");
+      syncView();
+    }, 6000);
+  }
+
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); }
-    catch {
-      $("#toast").textContent = "Lokaal opslaan is niet beschikbaar. Houd dit tabblad open.";
-      $("#toast").classList.add("show");
-    }
+    catch { showStorageWarning(); }
   }
 
   async function syncWakeLock() {
@@ -214,6 +273,7 @@ function init() {
     if (name === "review") renderReview();
     if (name === "overview") renderOverview();
     if (name === "final") renderFinal();
+    syncView();
     window.scrollTo(0, 0);
     syncWakeLock();
   }
@@ -230,6 +290,8 @@ function init() {
     $("#setup-title").textContent = namesBack ? "Namen wijzigen" : "Nieuw boompje";
     $("#duration-panel").hidden = Boolean(namesBack);
     $("#save-setup").textContent = namesBack ? "Gereed" : "Starten";
+    const duration = $("#round-count");
+    $("#duration-display").textContent = duration.selectedOptions?.[0]?.textContent || "16 giftjes";
     refreshNames();
   }
 
@@ -243,7 +305,11 @@ function init() {
   }
 
   function beginGame() {
-    if (isInProgress() && !window.confirm("Dit boompje is nog bezig. Een nieuw boompje starten?")) return;
+    if (isInProgress()) return showDialog("#confirm-new-dialog", "new-game-confirm");
+    prepareNewGame();
+  }
+
+  function prepareNewGame() {
     setupDraft = newGameState();
     $("#round-count").value = "16";
     show("setup");
@@ -285,6 +351,7 @@ function init() {
     const select = $("#dealer-select");
     select.innerHTML = TABLE_ORDER.map(id => '<option value="' + id + '">' + escape(playerLabel(id)) + "</option>").join("");
     select.value = round?.dealer || game.dealer;
+    $("#dealer-display").textContent = playerLabel(select.value);
     $("#first-speaker").textContent = playerLabel(nextDealer(select.value));
     const picker = $("#player-picker");
     picker.innerHTML = [0, 1].map(team => '<div class="player-team team-' + team + '"><strong>'
@@ -391,6 +458,7 @@ function init() {
         }).join("") + '</div><p id="key-error" class="error" aria-live="polite"></p><div class="modal-actions">'
         + button("Annuleren", "cancel-keypad") + button("Gereed", "done-keypad", "yellow") + '</div></div>';
       $("#play-actions").innerHTML = "";
+      syncView();
       return;
     }
     input.innerHTML = '<h2 class="gold">ROEM</h2>' + scoreCards(roem, [0, 1].map(team =>
@@ -407,6 +475,7 @@ function init() {
       + button("Gift wijzigen", "edit-gift") + button("Namen wijzigen", "edit-names")
       + (game.correction ? button("Correctie annuleren", "cancel-edit") : "")
       + '</div><button class="btn btn-yellow full" data-action="review"' + (!result ? " disabled" : "") + '>Uitslag bekijken</button>';
+    syncView();
   }
 
   function openKeypad(team) {
@@ -431,6 +500,10 @@ function init() {
       field.textContent = team === keypad.team ? (keypad.value || "–") : (cards?.[team] ?? "–");
     }
     $("#key-error").textContent = "";
+    if (keypad.invalid) {
+      keypad.invalid = false;
+      syncView();
+    }
   }
 
   function finishKeypad() {
@@ -438,6 +511,8 @@ function init() {
     const points = keypadPoints();
     if (!cardTotals(points)) {
       $("#key-error").textContent = "Vul 0 tot en met 162 in.";
+      keypad.invalid = true;
+      syncView();
       return;
     }
     roundInUse().points = points;
@@ -462,7 +537,8 @@ function init() {
     mirror.setAttribute("aria-hidden", String(!playersOnly));
     control.hidden = playersOnly;
     control.innerHTML = playersOnly ? "" : content;
-    if (!notice.open) notice.showModal();
+    const noticeView = {roem: "roem", pit: "pit", warning: "renounce"}[effect] || "stand";
+    showDialog("#table-notice", noticeView);
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { if (notice.open) notice.close(); }, NOTICE_DURATION);
   }
@@ -478,7 +554,7 @@ function init() {
 
   function editRoem() {
     renderRoemLog();
-    $("#roem-dialog").showModal();
+    showDialog("#roem-dialog", "roem-edit");
   }
 
   function renderRoemLog() {
@@ -520,7 +596,7 @@ function init() {
     $("#special-preview").textContent = "";
     $("#save-special").disabled = true;
     delete $("#save-special").dataset.seat;
-    $("#special-dialog").showModal();
+    showDialog("#special-dialog", "offender");
   }
 
   function resultDetails(result, team) {
@@ -638,7 +714,7 @@ function init() {
     $("#name-dialog-title").textContent = isTeam ? "Teamnaam wijzigen" : "Naam van speler " + SEATS[index];
     const setup = setupDraft || game;
     $("#name-input").value = isTeam ? setup.teams[index] : setup.players[SEATS[index]];
-    $("#name-dialog").showModal();
+    showDialog("#name-dialog", isTeam ? "team-name" : "player-name");
     $("#name-input").select();
   }
 
@@ -653,14 +729,38 @@ function init() {
     refreshNames();
   }
 
-  function message(title, html) {
+  function message(key, title, html) {
     $("#message-title").textContent = title;
     $("#message-body").innerHTML = html;
-    $("#message-dialog").showModal();
+    showDialog("#message-dialog", key);
+  }
+
+  function chooseOption(key, title, select, apply) {
+    picker = {select, apply};
+    $("#picker-title").textContent = title;
+    $("#picker-choices").innerHTML = Array.from(select.options).map(option =>
+      '<button type="button" data-picker-value="' + escape(option.value) + '" aria-pressed="'
+      + (option.value === select.value) + '">' + escape(option.textContent) + "</button>").join("");
+    showDialog("#picker-dialog", key);
+  }
+
+  function setDealer(id) {
+    if (!SEATS.includes(id)) return;
+    draft().dealer = id;
+    if (!game.correction) {
+      game.dealer = id;
+      if (!game.rounds.length) game.firstDealer = id;
+    }
+    $("#first-speaker").textContent = playerLabel(nextDealer(id));
+    $("#dealer-display").textContent = playerLabel(id);
+    save();
   }
 
   const actions = {
     "new-game": beginGame,
+    "confirm-new": () => { $("#confirm-new-dialog").close(); prepareNewGame(); },
+    "choose-duration": () => chooseOption("duration-options", "Spelduur", $("#round-count"), renderSetup),
+    "choose-dealer": () => chooseOption("dealer-options", "Deler", $("#dealer-select"), setDealer),
     "continue-game": resume,
     "setup-back": leaveSetup,
     "save-setup": saveSetup,
@@ -694,11 +794,12 @@ function init() {
     "show-overview": () => { overviewBack = screen; show("overview"); },
     "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
     "overview-next": resume,
-    "show-rules": () => message("Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
-    "show-help": () => message("Bediening", "<p>Kies een team om kaartpunten in te voeren. Controleer de uitslag samen en bevestig met JA. Houd een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
+    "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
+    "show-help": () => message("help", "Bediening", "<p>Kies een team om kaartpunten in te voeren. Controleer de uitslag samen en bevestig met JA. Houd een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
     "show-info": () => {
-      const version = escape($('meta[name="app-version"]')?.content);
-      message("Klaverjas Scorekeeper", "<p>Praktijktest " + version + ". Spelgegevens worden lokaal bewaard. Uitgebreide historie en delen volgen later.</p>");
+      $("#screen-number-setting").checked = showNumbers;
+      $("#info-version").textContent = $('meta[name="app-version"]').content;
+      showDialog("#info-dialog", "info");
     }
   };
 
@@ -707,6 +808,11 @@ function init() {
     if (!el || el.disabled) return;
     const d = el.dataset;
     if (d.action) actions[d.action]?.();
+    else if (d.pickerValue !== undefined && picker) {
+      picker.select.value = d.pickerValue;
+      $("#picker-dialog").close();
+      picker.apply(picker.select.value);
+    }
     else if (d.edit) editName(d.edit);
     else if (d.suit) { draft().suit = d.suit; save(); updateDealSelection(); }
     else if (d.goingPlayer) { draft().going = d.goingPlayer; save(); updateDealSelection(); }
@@ -724,16 +830,12 @@ function init() {
     }
   });
 
-  $("#dealer-select").addEventListener("change", event => {
-    const id = event.target.value;
-    if (!SEATS.includes(id)) return;
-    draft().dealer = id;
-    if (!game.correction) {
-      game.dealer = id;
-      if (!game.rounds.length) game.firstDealer = id;
-    }
-    $("#first-speaker").textContent = playerLabel(nextDealer(id));
-    save();
+  $("#dealer-select").addEventListener("change", event => setDealer(event.target.value));
+  $("#screen-number-setting").addEventListener("change", event => {
+    showNumbers = event.target.checked;
+    try { localStorage.setItem(SCREEN_NUMBER_KEY, String(showNumbers)); }
+    catch { showStorageWarning(); }
+    syncView();
   });
   $("#save-special").addEventListener("click", event => {
     const seat = event.target.dataset.seat;
