@@ -738,9 +738,11 @@ function init() {
 
   function renderFinal() {
     const sum = totals(game.rounds);
+    const roem = awardedRoemTotals(game.rounds);
     for (const team of [0, 1]) {
       $("#final-team" + team).textContent = game.teams[team];
       $("#final-total" + team).textContent = number(sum[team]);
+      $("#final-roem" + team).textContent = "(" + number(roem[team]) + ")";
     }
     $("#winner-ribbon").textContent = sum[0] === sum[1]
       ? "Gelijke eindstand" : game.teams[sum[0] > sum[1] ? 0 : 1] + " wint dit boompje!";

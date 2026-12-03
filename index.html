@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V2.1 -->
+<!-- Klaverjas Scorekeeper V2.2 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V2.1">
-  <title>Klaverjas Scorekeeper V2.1</title>
-  <link rel="stylesheet" href="style.css?v=2.1">
+  <meta name="app-version" content="V2.2">
+  <title>Klaverjas Scorekeeper V2.2</title>
+  <link rel="stylesheet" href="style.css?v=2.2">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,7 +25,7 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V2.1</span></button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V2.2</span></button>
         <button class="btn btn-dark btn-large" data-action="continue-game">Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
@@ -107,7 +107,10 @@
 
     <section id="screen-final" class="screen final-screen" aria-labelledby="final-title">
       <div class="crown">♛</div><h1 id="final-title">Einduitslag</h1>
-      <div class="total-banner final"><div><span id="final-team0">WIJ</span><strong id="final-total0">0</strong></div><div><span id="final-team1">ZIJ</span><strong id="final-total1">0</strong></div></div>
+      <div class="total-banner final">
+        <div><span id="final-team0">WIJ</span><strong id="final-total0">0</strong><small class="final-roem" id="final-roem0">(0)</small></div>
+        <div><span id="final-team1">ZIJ</span><strong id="final-total1">0</strong><small class="final-roem" id="final-roem1">(0)</small></div>
+      </div>
       <div id="winner-ribbon" class="winner-ribbon">Gefeliciteerd!</div>
       <button class="btn btn-primary btn-large" data-action="new-game">Nieuw boompje</button>
       <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
@@ -123,7 +126,7 @@
   <dialog id="info-dialog" class="modal" aria-labelledby="info-title">
     <form method="dialog">
       <h2 id="info-title">Klaverjas Scorekeeper</h2>
-      <p>Praktijktest <span id="info-version">V2.1</span>. Spelgegevens worden lokaal bewaard.</p>
+      <p>Praktijktest <span id="info-version">V2.2</span>. Spelgegevens worden lokaal bewaard.</p>
       <label class="screen-number-setting"><input id="screen-number-setting" type="checkbox" role="switch"> Toon schermnummers</label>
       <button class="btn btn-primary full">Sluiten</button>
     </form>
@@ -154,7 +157,7 @@
   <div id="view-chrome">
     <output id="view-number" hidden></output>
   </div>
-  <script src="schermregister.js?v=2.1"></script>
-  <script src="app.js?v=2.1"></script>
+  <script src="schermregister.js?v=2.2"></script>
+  <script src="app.js?v=2.2"></script>
 </body>
 </html>

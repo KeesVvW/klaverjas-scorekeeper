@@ -361,6 +361,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .stand-mirror-scores .score-card h3 { font-size: clamp(1.1rem, 7vw, 2.3rem); overflow-wrap: anywhere; }
 .stand-mirror-scores .score-card output { color: white; font-size: clamp(2.05rem, 12vw, 4.5rem); }
 .stand-roem { margin: 2px 0; font-size: .9rem; }
+.total-banner.final .final-roem { display: block; margin-top: 3px; font-size: .9rem; }
 .table-notice[data-effect="roem"] .notice-name,
 .table-notice[data-effect="pit"] .notice-name {
   font-size: clamp(1.65rem, min(26vw, 16dvh), 10rem);
