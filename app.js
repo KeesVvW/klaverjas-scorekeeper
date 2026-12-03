@@ -224,6 +224,7 @@ function init() {
     const badge = $("#view-number");
     if (chrome.parentElement !== host) host.append(chrome);
     badge.hidden = !showNumbers;
+    $("#app").classList.toggle("show-view-number", showNumbers);
     badge.textContent = "Scherm " + views.get(key).number;
   }
 
@@ -378,8 +379,10 @@ function init() {
     for (const el of $$("[data-going-player]")) {
       const selected = el.dataset.goingPlayer === round?.going;
       el.classList.toggle("selected", selected);
+      el.classList.toggle("going-highlight", selected);
       el.setAttribute("aria-pressed", String(selected));
     }
+    $("#player-picker").classList.toggle("has-choice", SEATS.includes(round?.going));
     $("#start-round").disabled = !(SUITS.includes(round?.suit) && SEATS.includes(round?.going));
   }
 
@@ -392,13 +395,14 @@ function init() {
     const player = escape(game.players[round.going]);
     const team = teamName(teamOf(round.going));
     const lead = escape(game.players[nextDealer(round.dealer)]);
-    return '<div class="play-roles"><div><strong>' + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
+    return '<div class="play-roles"><div class="going-highlight"><strong>' + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
       + '<p class="round-status">' + giftLabel() + '</p><div><strong>' + lead + '</strong><small>Komt uit</small></div></div>';
   }
 
-  function scoreCards(values, details = ["", ""], extra = "") {
+  function scoreCards(values, details = ["", ""], extra = "", goingTeam = null) {
     return '<div class="score-columns ' + extra + '">' + values.map((value, team) =>
-      '<div class="score-card ' + (team === 0 ? "us" : "them") + '"><h3>' + teamName(team)
+      '<div class="score-card ' + (team === 0 ? "us" : "them")
+      + (team === goingTeam ? ' going-highlight' : '') + '"><h3>' + teamName(team)
       + '</h3><output>' + number(value) + '</output>' + details[team] + '</div>').join("") + '</div>';
   }
 
@@ -415,8 +419,8 @@ function init() {
     const player = escape(game.players[round.going]);
     const color = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
     let content = '<div class="mirror-layout"><div class="mirror-trump"><div class="suit-card ' + color
-      + '"><strong>' + player + '</strong><span>' + escape(round.suit) + '</span></div></div><div class="mirror-roem">'
-      + scoreCards(roemTotals(round.roem), undefined, "large-scores") + '</div></div>';
+      + ' going-highlight"><strong>' + player + '</strong><span>' + escape(round.suit) + '</span></div></div><div class="mirror-roem">'
+      + scoreCards(roemTotals(round.roem), undefined, "large-scores", teamOf(round.going)) + '</div></div>';
     if (cards) {
       content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + ' · Kaartpunten</p>'
         + scoreCards(cards, undefined, "mirror-cards");
@@ -439,7 +443,8 @@ function init() {
     $("#play-input").innerHTML = '<h2 class="gold">ROEM</h2>' + scoreCards(roem, [0, 1].map(team =>
       '<div class="roem-buttons" data-team="' + team + '">' + ROEM_VALUES.map(value =>
         '<button data-roem="' + value + '">+' + value + '</button>').join("")
-      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button></div>'));
+      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button></div>'),
+      "", teamOf(round.going));
     const result = calculateRound(round);
     const eventControls = round.event
       ? '<div class="event-summary"><strong>' + outcomeLabel(round, result) + '</strong>' + button("Ongedaan maken", "undo-event") + '</div>'
@@ -463,7 +468,10 @@ function init() {
     }).join("") + '</div>';
     const pitHint = roundInUse().event?.type === "pit"
       ? '<div class="keypad-pit"><span>PIT actief</span>' + button("PIT ongedaan maken", "undo-event") + '</div>' : "";
-    $("#points-body").innerHTML = '<h2 class="gold">Roem</h2>' + scoreCards(roem)
+    const round = roundInUse();
+    $("#points-body").innerHTML = '<p class="keypad-going"><span class="going-highlight">Gaat · '
+      + escape(game.players[round.going]) + ' · ' + teamName(teamOf(round.going)) + '</span></p>'
+      + '<h2 class="gold">Roem</h2>' + scoreCards(roem)
       + '<h2 class="gold">Behaalde punten</h2>' + fields
       + '<h2 class="gold">Totaal</h2>' + scoreCards(["–", "–"], undefined, "keypad-totals")
       + pitHint + '<div class="inline-keyboard" aria-label="Kaartpunten invoeren"><div class="keypad">'
@@ -620,8 +628,7 @@ function init() {
     if (result.type === "wet" && result.subject === team) return '<p>0 punten</p>';
     if (result.winner !== team) return '<p>(0)</p>';
     const other = 1 - team;
-    const roem = id => '<span class="roem-source-' + id + '">' + result.roem[id] + '</span>';
-    const terms = (result.bonus ? '<span class="gold">' + result.bonus + '</span>+' : "") + roem(team) + '+' + roem(other);
+    const terms = [...(result.bonus ? [result.bonus] : []), result.roem[team], result.roem[other]].join("+");
     return '<p>(' + terms + ')</p><small>162 kaartpunten'
       + (result.bonus ? ' · 100 pitbonus' : "") + ' · ' + result.roem[team] + ' eigen roem · '
       + result.roem[other] + ' van ' + teamName(other) + '</small>';
@@ -630,9 +637,12 @@ function init() {
   function renderReview() {
     const round = roundInUse();
     const result = calculateRound(round);
+    const goingTeam = teamOf(round.going);
     const scores = result.scores.map((value, team) => result.type === "wet" && team === result.subject ? "NAT" : value);
     const content = '<p class="round-status">' + giftLabel() + '</p><h2 class="gold">' + outcomeLabel(round, result) + '</h2>'
-      + scoreCards(scores, [0, 1].map(team => resultDetails(result, team)), "large-scores review-scores");
+      + scoreCards(scores, [0, 1].map(team => resultDetails(result, team) + (team === goingTeam
+        ? '<p class="review-going">Gegaan · ' + escape(game.players[round.going]) + '</p>' : '')),
+      "large-scores review-scores", goingTeam);
     $("#review-result").innerHTML = content;
     $("#review-mirror").innerHTML = content;
   }
@@ -680,8 +690,11 @@ function init() {
     $("#round-table").innerHTML = game.rounds.map((round, index) => {
       const result = calculateRound(round);
       const label = round.legacyNote ? escape(round.legacyNote) : (result?.type !== "normal" && result ? outcomeLabel(round, result) : "–");
+      const goingTeam = SEATS.includes(round.going) ? teamOf(round.going) : null;
       return '<tr data-round-index="' + index + '" tabindex="0" aria-label="Gift ' + (index + 1)
-        + ' corrigeren"><td>' + (index + 1) + '</td><td>' + round.scores[0] + '</td><td>' + round.scores[1] + '</td><td>' + label + '</td></tr>';
+        + ' corrigeren"><td>' + (index + 1) + '</td>' + round.scores.map((score, team) => team === goingTeam
+          ? '<td><span class="going-highlight" title="Gegaan"><span class="visually-hidden">Gegaan: </span>' + score + '</span></td>'
+          : '<td>' + score + '</td>').join("") + '<td>' + label + '</td></tr>';
     }).join("") || '<tr><td colspan="4">Nog geen giftjes gespeeld.</td></tr>';
     $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
     for (const row of $$("[data-round-index]")) bindCorrectionRow(row);

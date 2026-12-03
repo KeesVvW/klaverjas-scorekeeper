@@ -4,8 +4,8 @@ html,body{margin:0;min-height:100%;background:#111;color:var(--white)}
 body{display:flex;justify-content:center;overscroll-behavior:none}
 button,select,input{font:inherit}
 button{color:inherit;cursor:pointer;touch-action:manipulation}
-.app-shell{position:relative;width:100%;max-width:480px;min-height:100dvh;background:radial-gradient(circle at 50% 10%,#064c39 0,var(--bg) 35%,var(--bg2) 100%);overflow:hidden}
-.screen{display:none;min-height:100dvh;padding:max(22px,env(safe-area-inset-top)) 18px max(22px,env(safe-area-inset-bottom));flex-direction:column}
+.app-shell{--screen-height:100dvh;position:relative;width:100%;min-height:var(--screen-height);background:radial-gradient(circle at 50% 10%,#064c39 0,var(--bg) 35%,var(--bg2) 100%);overflow:clip}
+.screen{display:none;min-height:var(--screen-height);padding:max(22px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));flex-direction:column}
 .screen.active{display:flex}
 .screen h1,.screen h2,.screen h3{text-align:center;margin:.55rem 0}
 .screen-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-bottom:18px}.screen-header h2{grid-column:2;font-size:1.35rem}.back{border:0;background:transparent;font-size:2.4rem;line-height:1;padding:0}
@@ -16,7 +16,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .modal{width:min(92vw,430px);border:1px solid #63847a;border-radius:22px;background:#062f26;color:white;padding:22px;box-shadow:0 18px 60px #0009}.modal::backdrop{background:#000b}.modal form{display:grid;gap:14px}.modal h2,.modal p{text-align:center;margin:0}.modal input{width:100%;padding:14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:#14231f;font-size:1.1rem}.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.number-display{display:block;width:70%;margin:auto;background:#fff;color:#18261f;border-radius:12px;padding:11px;text-align:center;font-size:2rem;font-weight:900}.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.keypad button{border:0;border-radius:11px;background:#1b5045;min-height:52px;font-size:1.3rem;font-weight:900}.error{color:#ff8f8f;min-height:1.2em}.special-icon{text-align:center;font-size:3rem}.choice-list{display:grid;gap:8px}.choice-list button{border:2px solid transparent;border-radius:999px;background:#17463c;padding:12px}.choice-list button.selected{border-color:var(--yellow);background:#a92323}.special-preview{min-height:50px;text-align:center;color:var(--gold);font-weight:800}.message-body{line-height:1.5}.message-body ul{padding-left:20px}.full{width:100%}
 .intermission{position:fixed;z-index:20;inset:0;background:radial-gradient(circle,#0a694a,#002d22 62%);color:white;display:grid;place-content:center;text-align:center;padding:30px}.intermission[hidden]{display:none}.intermission p{font-size:1.25rem}.intermission-scores{display:grid;grid-template-columns:1fr 1fr;gap:18px}.intermission-scores div{min-width:130px;padding:18px;border-radius:18px;background:#08703a}.intermission-scores div:nth-child(2){background:#17628e}.intermission-scores span{display:block}.intermission-scores strong{display:block;color:var(--gold);font-size:3rem}.intermission small{margin-top:25px;color:#c4d7d1}.toast{position:fixed;z-index:30;left:50%;bottom:28px;transform:translate(-50%,30px);background:#fff;color:#173128;border-radius:999px;padding:10px 18px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media (max-height:720px){.screen{padding-top:12px;padding-bottom:12px}.home-mark{margin-top:4vh}.screen-home h1{margin-bottom:1.5rem}.btn-large{min-height:48px}.mirror-view{height:33dvh}.control-view{min-height:63dvh}.roem-buttons button{padding:6px 2px}.suit-picker button{height:54px}}
-@media (min-width:700px){body{padding:24px}.app-shell{min-height:calc(100dvh - 48px);border:2px solid #71827d;border-radius:34px;box-shadow:0 20px 70px #000}.screen{min-height:calc(100dvh - 52px)}}
+@media (min-width:700px) and (hover:hover) and (pointer:fine){body{padding:24px}.app-shell{--screen-height:calc(100dvh - 52px);max-width:480px;border:2px solid #71827d;border-radius:34px;box-shadow:0 20px 70px #000}}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 .suit-picker [data-suit="♠"], .suit-picker [data-suit="♣"] {
@@ -43,10 +43,10 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 
 .duo-screen.active {
   display: grid;
-  grid-template-rows: auto 2px auto;
-  align-content: start;
+  grid-template-rows: minmax(min-content, 1fr) 2px auto;
   gap: 6px;
-  padding: max(6px, env(safe-area-inset-top)) 7px max(6px, env(safe-area-inset-bottom));
+  padding: max(6px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
 }
 .duo-screen .divider { background: var(--yellow); height: 2px; }
 .duo-screen .mirror-view {
@@ -93,9 +93,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .inline-keyboard .error { margin: 3px 0; text-align: center; font-size: .88rem; }
 .roem-entry { padding: 8px 0; border-bottom: 1px solid var(--line); }
 #roem-log { max-height: 58dvh; overflow: auto; margin-bottom: 12px; }
-.roem-source-0, .roem-source-1 { padding-inline: 3px; border-radius: 4px; font-weight: 900; }
-.roem-source-0 { background: #063e20; color: #b5f5a9; }
-.roem-source-1 { background: #102f4b; color: #b6e2ff; }
 
 .table-notice { position: fixed; inset: 0; margin: auto; border: 0; padding: 0; width: 100%; max-width: 480px; height: 100dvh; max-height: 100dvh; background: #002d22; color: white; overflow: hidden; }
 .table-notice[open] { display: grid; grid-template-rows: 1fr 1fr; }
@@ -257,7 +254,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .going-rows > div { display: grid; grid-template-columns: minmax(0, 3fr) minmax(4.5rem, 2fr); gap: 7px; align-items: baseline; }
 .duo-screen .going-rows strong, .duo-screen .going-rows small { font-size: .875rem; }
 .going-rows strong span { color: #d2e5dd; font-weight: 650; }
-.screen.active { padding-bottom: max(47px, calc(44px + env(safe-area-inset-bottom))); }
+.app-shell.show-view-number .screen.active { padding-bottom: calc(37px + env(safe-area-inset-bottom)); }
 #view-chrome {
   position: fixed;
   z-index: 31;
@@ -319,7 +316,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .play-roles strong span { color: #d2e5dd; font-weight: 650; }
 .duo-screen .mirror-trump .suit-card {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  width: clamp(72px, min(34vw, 21dvh), 145px);
+  width: clamp(66px, min(40vw, 24dvh), 184px);
   padding: 4px; text-align: center;
 }
 .mirror-trump .suit-card strong { color: #111; font-size: clamp(.85rem, 4vw, 1.35rem); }
@@ -331,9 +328,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .play-action-grid .btn { min-width: 0; padding: 5px 7px; }
 .play-action-grid .btn-yellow { font-size: clamp(1.05rem, 4.5vw, 1.6rem); overflow-wrap: anywhere; }
 #play-actions > [data-action="edit-roem"] { width: 100%; margin-top: 5px; }
-#review-mirror { height: auto; min-height: clamp(190px, 39dvh, 350px); }
-.duo-screen #review-mirror .review-scores output { font-size: clamp(2.2rem, 13vw, 5rem); }
-#review-mirror .review-scores .score-card { align-content: center; min-height: clamp(94px, 23dvh, 190px); }
+#review-mirror { height: auto; min-height: 0; display: grid; grid-template-rows: auto auto minmax(min-content, 1fr); }
+.duo-screen #review-mirror .review-scores output { font-size: clamp(2.2rem, min(17vw, 13dvh), 5.2rem); }
+#review-mirror .review-scores .score-card { display: grid; align-content: center; min-height: 112px; }
+#review-mirror .review-scores h3 { font-size: clamp(1.05rem, 5vw, 1.65rem); }
+#review-mirror .review-scores p { font-size: clamp(.85rem, 4vw, 1.15rem); }
 .points-dialog { padding: clamp(10px, 4vw, 21px); max-height: 86dvh; }
 .points-dialog h2 { margin: 6px 0 3px; font-size: 1.12rem; }
 .points-dialog .score-card { padding: 4px; }
@@ -352,4 +351,85 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .table-notice[data-effect="pit"] .notice-name {
   font-size: clamp(1.65rem, min(26vw, 16dvh), 10rem);
   font-size: clamp(1.65rem, min(28cqi, 16dvh), 10rem);
+}
+
+#mirror-view { min-height: 0; }
+.mirror-layout { flex: 1; align-items: stretch; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+.mirror-trump { align-content: center; }
+.duo-screen .mirror-trump .suit-card > span {
+  font-size: clamp(2.9rem, min(30vw, 18dvh), 8rem);
+  line-height: .95;
+}
+.mirror-roem { display: grid; padding-block: clamp(4px, 2dvh, 20px); }
+.mirror-roem .score-columns { grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
+.mirror-roem .score-card { display: flex; flex-direction: column; justify-content: center; }
+.mirror-view:has(.mirror-cards) .mirror-trump .suit-card > span { font-size: 2rem; }
+.mirror-view:has(.mirror-cards) .mirror-roem { padding-block: 0; }
+
+.going-highlight { box-shadow: inset 0 0 0 2px var(--yellow); }
+.player-picker.has-choice button:not(.selected) { background-image: linear-gradient(#0003, #0003); }
+.play-roles > div { border-radius: 7px; padding: 3px 4px; }
+.play-roles > div:last-child { background: #0002; }
+.mirror-roem .score-card:not(.going-highlight),
+.review-scores .score-card:not(.going-highlight) { background-image: linear-gradient(#0003, #0003); }
+.review-going, .keypad-going { color: #fff1be; font-weight: 800; overflow-wrap: anywhere; }
+.points-dialog .keypad-going { margin: 0; }
+.keypad-going .going-highlight, #round-table .going-highlight {
+  display: inline-block; padding: 3px 8px; border-radius: 7px;
+}
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+@media (max-height: 680px) {
+  .duo-screen .mirror-trump .suit-card { width: clamp(62px, min(35vw, 20dvh), 132px); }
+  .duo-screen .mirror-trump .suit-card > span { font-size: clamp(2.6rem, min(27vw, 15dvh), 5.5rem); }
+  .duo-screen .roem-buttons button { min-height: 28px; }
+  .duo-screen .secondary-actions .btn { min-height: 30px; }
+  .mirror-roem { padding-block: 3px; }
+}
+
+@media (max-height: 740px) {
+  #screen-setup .screen-header { margin-bottom: 6px; }
+  #screen-setup .team-setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 5px 8px; margin-bottom: 10px; }
+  #screen-setup .team-setup > label:first-child { align-self: center; text-align: left; }
+  #screen-setup .team-setup > :nth-child(n+3) { grid-column: 1 / -1; }
+  #screen-setup .team-setup > label { margin-bottom: 0; }
+  #screen-setup .team-name { width: 100%; min-width: 0; padding: 6px 10px; overflow-wrap: anywhere; }
+  #screen-setup .name-field { min-height: 38px; padding: 6px 12px; overflow-wrap: anywhere; }
+  #duration-panel { padding: 8px 12px; margin-bottom: 9px; }
+  #duration-display { padding-block: 8px; }
+  .play-action-grid > div .btn { min-height: 42px; }
+  #play-actions .secondary-actions { margin-block: 4px 2px; }
+}
+
+@media (max-height: 620px) {
+  #screen-deal .screen-header { margin-bottom: 3px; }
+  #screen-deal h3 { margin-block: 3px; }
+  #screen-deal .player-team { gap: 4px; }
+  #screen-deal .player-team button { min-height: 40px; }
+  #screen-deal #start-round, #screen-setup #save-setup { min-height: 42px; padding-block: 7px; }
+  #screen-play { gap: 3px; }
+  .app-shell.show-view-number #screen-play.active { padding-bottom: calc(33px + env(safe-area-inset-bottom)); }
+  #screen-play .control-view { padding: 5px 7px; }
+  #screen-play .play-roles { padding: 3px 4px; gap: 3px; }
+  #screen-play .play-roles strong, #screen-play .play-roles .round-status { font-size: .78rem; }
+  #screen-play .play-roles small { font-size: .7rem; }
+  #screen-play #play-input h2 { margin: 2px 0; font-size: .95rem; }
+  #screen-play #play-input h3 { margin: 0; font-size: .8rem; }
+  #screen-play #play-input output { font-size: 1.25rem; }
+  #screen-play .roem-buttons { gap: 3px; }
+  #screen-play .roem-buttons button { min-height: 27px; padding: 2px; font-size: .8rem; }
+  #screen-play #play-actions .btn { min-height: 34px; font-size: .8rem; padding: 3px 4px; }
+  #screen-play #play-actions .play-action-grid > .btn { font-size: .92rem; }
+  #screen-play #play-actions .secondary-actions { margin-block: 2px 0; }
+  #screen-play .mirror-trump .suit-card { width: clamp(62px, min(32vw, 16dvh), 108px); }
+  #screen-play .mirror-view:has(.mirror-cards) .mirror-trump .suit-card { width: clamp(35px, 12vw, 56px); }
+  #screen-play .mirror-view:has(.mirror-cards) .mirror-layout { gap: 5px; }
+  #screen-play .mirror-view:has(.mirror-cards) .mirror-roem .score-columns { gap: 3px; }
+  #screen-play .mirror-view:has(.mirror-cards) .score-card { padding: 2px 4px; }
+  #screen-play .mirror-view:has(.mirror-cards) .score-card h3 { margin: 0; font-size: .75rem; }
+  #screen-play .mirror-view:has(.mirror-cards) .score-card output { margin: 0; font-size: 1.1rem; }
+  #screen-play .mirror-outcome { font-size: .8rem; }
 }
