@@ -6,6 +6,7 @@ const SEATS = ["1", "2", "A", "B"];
 const TABLE_ORDER = ["A", "2", "B", "1"];
 const SUITS = ["♥", "♠", "♦", "♣"];
 const ROEM_VALUES = [20, 40, 50, 70, 100];
+const ROEM_NOTATION = {20: "I", 40: "II", 50: "V", 70: "VI", 100: "VV"};
 const DURATIONS = [16, 8, 1000, 1500];
 const NOTICE_DURATION = 3000;
 const DEFAULT_TEAMS = ["WIJ", "ZIJ"];
@@ -277,7 +278,7 @@ function init() {
     if (name === "deal") renderDeal();
     if (name === "play") renderPlay();
     if (name === "review") renderReview();
-    if (name === "overview") renderOverview();
+    if (name === "overview" || name === "history") renderOverview(name === "history");
     if (name === "final") renderFinal();
     syncView();
     window.scrollTo(0, 0);
@@ -683,25 +684,103 @@ function init() {
     showNotice(control, "", {mirrorContent: heading + scoreCards(scores, details, "large-scores stand-mirror-scores")});
   }
 
-  function renderOverview() {
-    const sum = totals(game.rounds);
-    for (const team of [0, 1]) {
-      $("#overview-team" + team).textContent = game.teams[team];
-      $("#th-team" + team).textContent = game.teams[team];
-      $("#total" + team).textContent = number(sum[team]);
-      $("#foot" + team).textContent = number(sum[team]);
+  function renderOverview(history) {
+    const confirmed = game.rounds;
+    const roundCount = game.duration < 1000 ? Math.max(game.duration, confirmed.length) : confirmed.length;
+    const columns = '<colgroup><col></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>';
+    const teamHeaders = [0, 1].map(team => '<th colspan="2" scope="colgroup">' + teamName(team)
+      + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(game.players[seat])).join("<br>")
+      + '</small></th>').join("");
+    const sums = [0, 1].map(() => ({points: 0, roem: 0, bonus: 0}));
+    const details = [];
+    let rows = "";
+    for (let index = 0; index < roundCount; index++) {
+      const round = confirmed[index];
+      const gift = index + 1;
+      if (!round) {
+        rows += '<tr class="sheet-empty"><th scope="row">' + gift + '</th><td></td><td></td><td></td><td></td></tr>';
+      } else {
+        const result = calculateRound(round);
+        const type = round.resultType || result?.type;
+        const goingTeam = SEATS.includes(round.going) ? teamOf(round.going) : null;
+        const receivingTeam = round.scores[0] > round.scores[1] ? 0 : 1;
+        const transferred = ["pit", "wet", "renounce"].includes(type);
+        const roem = awardedRoemTotals([round]);
+        const attributes = history ? "" : ' data-round-index="' + index + '" tabindex="0" aria-label="Gift ' + gift + ' corrigeren"';
+        const cells = round.scores.map((score, team) => {
+          const bonus = type === "pit" && team === receivingTeam ? 100 : 0;
+          const points = score - roem[team] - bonus;
+          sums[team].points += points;
+          sums[team].roem += roem[team];
+          sums[team].bonus += bonus;
+          const entries = (round.roem || []).filter(entry => transferred ? team === receivingTeam : entry.team === team);
+          const marks = entries.map(({amount}) => ROEM_NOTATION[amount] || number(amount)).join(" ");
+          const pointLabel = type === "wet" && team !== receivingTeam ? "NAT" : number(points);
+          return '<td' + (team === goingTeam ? ' class="sheet-going"><span class="visually-hidden">Gegaan: </span>' : '>') + pointLabel
+            + (bonus ? '<small>PIT +100</small>' : '') + '</td><td title="' + number(roem[team]) + ' roem">'
+            + (marks || '–') + '</td>';
+        }).join("");
+        rows += '<tr' + attributes + '><th scope="row">' + gift + '</th>' + cells + '</tr>';
+        if (history) {
+          const suit = SUITS.includes(round.suit) ? suitCard(round.suit) : "";
+          const label = round.legacyNote ? escape(round.legacyNote) : (result && result.type !== "normal" ? outcomeLabel(round, result) : "");
+          details.push('<article><h3>Gift ' + gift + '</h3><div class="history-meta">' + suit + '<div>'
+            + (goingTeam !== null ? '<p>Gegaan: ' + escape(game.players[round.going]) + '</p>' : '')
+            + (SEATS.includes(round.dealer) ? '<p>Deler: ' + escape(game.players[round.dealer]) + '</p>' : '')
+            + (label ? '<p>' + label + '</p>' : '') + '</div></div>'
+            + scoreCards(round.scores, roem.map(value => '<p>(' + number(value) + ' roem)</p>')) + '</article>');
+        }
+      }
+      if (gift % 4 === 0) {
+        const complete = gift <= confirmed.length;
+        rows += '<tr class="sheet-checkpoint"><th scope="row"><small>Controle</small>' + number(gift * 162) + '</th>'
+          + sums.map(({points, roem}) => complete
+            ? '<td>' + number(points) + '</td><td>' + number(roem) + '</td>'
+            : '<td></td><td></td>').join("") + '</tr>';
+      }
     }
-    $("#round-table").innerHTML = game.rounds.map((round, index) => {
-      const result = calculateRound(round);
-      const label = round.legacyNote ? escape(round.legacyNote) : (result?.type !== "normal" && result ? outcomeLabel(round, result) : "–");
-      const goingTeam = SEATS.includes(round.going) ? teamOf(round.going) : null;
-      return '<tr data-round-index="' + index + '" tabindex="0" aria-label="Gift ' + (index + 1)
-        + ' corrigeren"><td>' + (index + 1) + '</td>' + round.scores.map((score, team) => team === goingTeam
-          ? '<td><span class="going-highlight" title="Gegaan"><span class="visually-hidden">Gegaan: </span>' + score + '</span></td>'
-          : '<td>' + score + '</td>').join("") + '<td>' + label + '</td></tr>';
-    }).join("") || '<tr><td colspan="4">Nog geen giftjes gespeeld.</td></tr>';
-    $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
-    for (const row of $$("[data-round-index]")) bindCorrectionRow(row);
+
+    const summaryRow = (label, values) => '<tr><th scope="row">' + label + '</th>'
+      + values.map(value => '<td colspan="2">' + number(value) + '</td>').join("") + '</tr>';
+    const total = totals(confirmed);
+    const footer = summaryRow("Kaartpunten", sums.map(team => team.points))
+      + summaryRow("Roem", sums.map(team => team.roem))
+      + (sums.some(team => team.bonus) ? summaryRow("Pitbonus", sums.map(team => team.bonus)) : "")
+      + summaryRow("Totaal", total);
+    $(history ? "#history-sheet" : "#score-sheet").innerHTML = '<div class="sheet-wrap"><table class="score-sheet">'
+      + columns + '<thead><tr><th rowspan="2" scope="col">Gift</th>' + teamHeaders + '</tr>'
+      + '<tr><th scope="col">Punten</th><th scope="col">Roem</th><th scope="col">Punten</th><th scope="col">Roem</th></tr></thead>'
+      + '<tbody>' + (rows || '<tr><td colspan="5">Nog geen giften gespeeld.</td></tr>') + '</tbody><tfoot>' + footer + '</tfoot></table></div>';
+    if (history) {
+      $("#history-gifts").innerHTML = details.join("") || '<p>Nog geen bevestigde giften in dit boompje.</p>';
+    } else {
+      $("#score-hint").hidden = !confirmed.length;
+      $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
+      for (const row of $$("[data-round-index]")) bindCorrectionRow(row);
+    }
+  }
+
+  async function shareApp() {
+    const status = $("#share-app-status");
+    const link = $("#app-public-link");
+    const url = link.href;
+    status.hidden = true;
+    try {
+      if (navigator.share) {
+        await navigator.share({title: "Klaverjas Scorekeeper", url});
+        return;
+      }
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = "App-link gekopieerd.";
+    } catch {
+      status.textContent = "Kopieer de link bij ‘Klaverjas Scorekeeper openen’.";
+      link.focus();
+    }
+    status.hidden = false;
   }
 
   function bindCorrectionRow(row) {
@@ -837,6 +916,9 @@ function init() {
     "accept-score": acceptScore,
     "cancel-edit": cancelCorrection,
     "show-overview": () => { overviewBack = screen; show("overview"); },
+    "show-history": () => show("history"),
+    "history-back": () => show("overview"),
+    "share-app": shareApp,
     "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
     "overview-next": resume,
     "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),

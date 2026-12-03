@@ -30,7 +30,7 @@ const SCREEN_REGISTER = Object.freeze([
   { number: "025", key: "storage-warning", name: "Lokaal opslaan niet beschikbaar", route: "Opslaan mislukt → bevestigde stand en screenshotinstructie → Sluiten", status: "in gebruik" },
   { number: "026", key: "duration-options", name: "Spelduur kiezen", route: "Nieuw boompje → Spelduur", status: "in gebruik" },
   { number: "027", key: "dealer-options", name: "Deler kiezen", route: "Delen → Deler", status: "in gebruik" },
-  { number: "028", key: "history", name: "Uitgebreide historie", route: "Nog niet bepaald", status: "gepland" },
+  { number: "028", key: "history", name: "Uitgebreide historie", route: "Puntenoverzicht → Uitgebreide historie", status: "in gebruik" },
   { number: "029", key: "share", name: "Uitslag delen", route: "Nog niet bepaald", status: "gepland" },
   { number: "030", key: "native-confirm", name: "Browserbevestiging nieuw boompje", route: "Vroeger via Nieuw Boompje tijdens een actief boompje", status: "vervallen" },
 ].map(Object.freeze));
