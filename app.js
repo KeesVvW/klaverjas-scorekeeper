@@ -1,6 +1,7 @@
 "use strict";
 
 const STORAGE_KEY = "klaverjas-scorekeeper-v0.1";
+const DEMO_STORAGE_KEY = "klaverjas-scorekeeper-testboompje";
 const SCREEN_NUMBER_KEY = "klaverjas-scorekeeper-screen-numbers";
 const SEATS = ["1", "2", "A", "B"];
 const TABLE_ORDER = ["A", "2", "B", "1"];
@@ -165,6 +166,37 @@ function confirmRound(game) {
   return true;
 }
 
+function newDemoGame() {
+  const game = newGameState();
+  game.started = true;
+  game.players = {"1": "Noor", "2": "Milan", A: "Eva", B: "Sam"};
+  const gifts = [
+    {going: "1", cards: 105, roem: [20, 40]},
+    {going: "A", cards: 58, roem: [0, 20]},
+    {going: "2", cards: 81, roem: [0, 0]},
+    {going: "B", cards: 70, roem: [20, 50]},
+    {going: "1", event: {type: "pit", team: 0}, roem: [50, 0]},
+    {going: "A", cards: 113, roem: [0, 40]},
+    {going: "2", cards: 63, roem: [20, 40]},
+    {going: "B", cards: 83, roem: [20, 0]},
+    {going: "1", event: {type: "renounce", seat: "2"}, roem: [20, 0]},
+    {going: "A", cards: 72, roem: [0, 20]},
+    {going: "2", cards: 92, roem: [40, 20]},
+    {going: "B", cards: 49, roem: [20, 0]},
+    {going: "1", cards: 115, roem: [20, 20]},
+    {going: "A", cards: 78, roem: [20, 0]}
+  ];
+  gifts.forEach(({going, cards, event = null, roem}, index) => {
+    game.current = {
+      ...newRound(game.dealer), stage: "review", suit: SUITS[index % SUITS.length], going, event,
+      points: cards === undefined ? null : {team: 0, value: cards},
+      roem: roem.flatMap((amount, team) => amount ? [{team, amount}] : [])
+    };
+    confirmRound(game);
+  });
+  return game;
+}
+
 if (typeof module !== "undefined") {
   module.exports = {newGameState, newRound, loadGame, nextDealer, teamOf, cardTotals, roemTotals,
     calculateRound, totals, awardedRoemTotals, isGameFinished, confirmRound};
@@ -175,9 +207,16 @@ if (typeof document !== "undefined") init();
 function init() {
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
-  let game;
-  try { game = loadGame(JSON.parse(localStorage.getItem(STORAGE_KEY))); }
-  catch { game = newGameState(); }
+  function readStoredGame(key) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      return saved ? loadGame(saved) : null;
+    } catch { return null; }
+  }
+  let regularGame = readStoredGame(STORAGE_KEY) || newGameState();
+  const savedDemo = readStoredGame(DEMO_STORAGE_KEY);
+  let demoActive = Boolean(savedDemo);
+  let game = savedDemo || regularGame;
   let screen = "home";
   let overviewBack = "home";
   let namesBack = null;
@@ -252,7 +291,8 @@ function init() {
   }
 
   function save() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(game)); }
+    if (!demoActive) regularGame = game;
+    try { localStorage.setItem(demoActive ? DEMO_STORAGE_KEY : STORAGE_KEY, JSON.stringify(game)); }
     catch { showStorageWarning(); }
   }
 
@@ -274,6 +314,10 @@ function init() {
   function show(name) {
     screen = name;
     $$(".screen").forEach(el => el.classList.toggle("active", el.id === "screen-" + name));
+    if (name === "home") {
+      $("#continue-game").hidden = !game.rounds.length;
+      $("#demo-status").hidden = !demoActive;
+    }
     if (name === "setup") renderSetup();
     if (name === "deal") renderDeal();
     if (name === "play") renderPlay();
@@ -296,7 +340,7 @@ function init() {
   function renderSetup() {
     $("#setup-title").textContent = namesBack ? "Namen wijzigen" : "Nieuw boompje";
     $("#duration-panel").hidden = Boolean(namesBack);
-    $("#save-setup").textContent = namesBack ? "Gereed" : "Starten";
+    $("#save-setup").textContent = namesBack ? "Terug naar gift" : "Starten";
     const duration = $("#round-count");
     $("#duration-display").textContent = duration.selectedOptions?.[0]?.textContent || "16 giftjes";
     refreshNames();
@@ -312,8 +356,29 @@ function init() {
   }
 
   function beginGame() {
-    if (isInProgress()) return showDialog("#confirm-new-dialog", "new-game-confirm");
+    if (isInProgress()) {
+      $("#continue-first-gift").hidden = game.rounds.length > 0;
+      return showDialog("#confirm-new-dialog", "new-game-confirm");
+    }
     prepareNewGame();
+  }
+
+  function toggleDemo() {
+    $("#info-dialog").close();
+    setupDraft = null;
+    namesBack = null;
+    if (demoActive) {
+      demoActive = false;
+      game = regularGame;
+      show("home");
+      try { localStorage.removeItem(DEMO_STORAGE_KEY); }
+      catch { showStorageWarning(); }
+    } else {
+      demoActive = true;
+      game = newDemoGame();
+      save();
+      show("deal");
+    }
   }
 
   function prepareNewGame() {
@@ -826,6 +891,7 @@ function init() {
 
   function renderFinal() {
     const sum = totals(game.rounds);
+    $("#leave-demo-final").hidden = !demoActive;
     const roem = awardedRoemTotals(game.rounds);
     for (const team of [0, 1]) {
       $("#final-team" + team).textContent = game.teams[team];
@@ -849,6 +915,7 @@ function init() {
 
   function saveName() {
     const value = $("#name-input").value.trim();
+    $("#name-dialog").close();
     if (!value) return;
     const index = Number(nameTarget.slice(-1));
     const setup = setupDraft || game;
@@ -888,6 +955,9 @@ function init() {
   const actions = {
     "new-game": beginGame,
     "confirm-new": () => { $("#confirm-new-dialog").close(); prepareNewGame(); },
+    "continue-first-gift": () => { $("#confirm-new-dialog").close(); resume(); },
+    "toggle-demo": toggleDemo,
+    "cancel-name": () => $("#name-dialog").close(),
     "choose-duration": () => chooseOption("duration-options", "Spelduur", $("#round-count"), renderSetup),
     "choose-dealer": () => chooseOption("dealer-options", "Deler", $("#dealer-select"), setDealer),
     "continue-game": resume,
@@ -932,6 +1002,7 @@ function init() {
     "show-info": () => {
       $("#screen-number-setting").checked = showNumbers;
       $("#info-version").textContent = $('meta[name="app-version"]').content;
+      $("#demo-action").textContent = demoActive ? "Testboompje verlaten" : "Start testboompje bij gift 15";
       showDialog("#info-dialog", "info");
     }
   };
@@ -977,7 +1048,8 @@ function init() {
     registerEvent({type: "renounce", seat});
   });
   $("#name-dialog form").addEventListener("submit", event => {
-    if (event.submitter?.value !== "cancel") saveName();
+    event.preventDefault();
+    saveName();
   });
   $("#table-notice").addEventListener("cancel", event => event.preventDefault());
   $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });

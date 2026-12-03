@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V2.6 -->
+<!-- Klaverjas Scorekeeper V2.7 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V2.6">
-  <title>Klaverjas Scorekeeper V2.6</title>
-  <link rel="stylesheet" href="style.css?v=2.6">
+  <meta name="app-version" content="V2.7">
+  <title>Klaverjas Scorekeeper V2.7</title>
+  <link rel="stylesheet" href="style.css?v=2.7">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,11 +25,12 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V2.6</span></button>
-        <button class="btn btn-dark btn-large" data-action="continue-game">Verdergaan</button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V2.7</span></button>
+        <button id="continue-game" class="btn btn-dark btn-large" data-action="continue-game" hidden>Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
       </div>
+      <p class="demo-status" id="demo-status" hidden>Testboompje actief. Stoppen kan via i.</p>
       <div class="home-footer">
         <button class="round-button" data-action="show-help" aria-label="Hulp">?</button>
         <button id="info-button" type="button" class="round-button" data-action="show-info" aria-label="Informatie">i</button>
@@ -127,10 +128,20 @@
       <div id="winner-ribbon" class="winner-ribbon">Gefeliciteerd!</div>
       <button class="btn btn-primary btn-large" data-action="new-game">Nieuw boompje</button>
       <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
+      <button id="leave-demo-final" class="btn btn-dark btn-large" data-action="toggle-demo" hidden>Testboompje verlaten</button>
     </section>
   </main>
 
-  <dialog id="name-dialog" class="modal"><form method="dialog"><h2 id="name-dialog-title">Naam wijzigen</h2><input id="name-input" maxlength="24" autocomplete="off"><div class="modal-actions"><button value="cancel" class="btn btn-dark">Annuleren</button><button id="save-name" value="default" class="btn btn-primary">Opslaan</button></div></form></dialog>
+  <dialog id="name-dialog" class="modal" aria-labelledby="name-dialog-title">
+    <form method="dialog">
+      <h2 id="name-dialog-title">Naam wijzigen</h2>
+      <input id="name-input" maxlength="24" autocomplete="off" enterkeyhint="done" aria-labelledby="name-dialog-title" autofocus>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-dark" data-action="cancel-name">Annuleren</button>
+        <button type="submit" id="save-name" class="btn btn-primary">Opslaan</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="special-dialog" class="modal special-modal"><form method="dialog"><div id="special-icon" class="special-icon">⚠</div><h2 id="special-title">Wie heeft verzaakt?</h2><div id="special-options" class="choice-list"></div><div id="special-preview" class="special-preview"></div><div class="modal-actions"><button value="cancel" class="btn btn-dark">Annuleren</button><button id="save-special" type="button" class="btn btn-primary" disabled>Bevestigen</button></div></form></dialog>
 
@@ -139,8 +150,9 @@
   <dialog id="info-dialog" class="modal" aria-labelledby="info-title">
     <form method="dialog">
       <h2 id="info-title">Klaverjas Scorekeeper</h2>
-      <p>Praktijktest <span id="info-version">V2.6</span>. Spelgegevens worden lokaal bewaard.</p>
+      <p>Praktijktest <span id="info-version">V2.7</span>. Spelgegevens worden lokaal bewaard.</p>
       <label class="screen-number-setting"><input id="screen-number-setting" type="checkbox" role="switch"> Toon schermnummers</label>
+      <button id="demo-action" type="button" class="btn btn-dark full" data-action="toggle-demo">Start testboompje bij gift 15</button>
       <button class="btn btn-primary full">Sluiten</button>
     </form>
   </dialog>
@@ -149,6 +161,7 @@
       <h2 id="confirm-new-title">Nieuw boompje?</h2>
       <p>Dit boompje is nog bezig. Wil je een nieuw boompje starten?</p>
       <div class="modal-actions"><button class="btn btn-dark">Annuleren</button><button type="button" class="btn btn-yellow" data-action="confirm-new">Nieuw boompje</button></div>
+      <button id="continue-first-gift" type="button" class="btn btn-primary full" data-action="continue-first-gift" hidden>Verder met gift 1</button>
     </form>
   </dialog>
   <dialog id="picker-dialog" class="modal" aria-labelledby="picker-title">
@@ -170,7 +183,7 @@
   <div id="view-chrome">
     <output id="view-number" hidden></output>
   </div>
-  <script src="schermregister.js?v=2.6"></script>
-  <script src="app.js?v=2.6"></script>
+  <script src="schermregister.js?v=2.7"></script>
+  <script src="app.js?v=2.7"></script>
 </body>
 </html>

@@ -287,6 +287,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 #info-button { margin-left: auto; }
 .screen-number-setting { display: flex; align-items: center; gap: 9px; font-weight: 750; cursor: pointer; }
+.home-actions #continue-game[hidden] { display: block; visibility: hidden; }
+.demo-status { margin: 10px 0; text-align: center; color: var(--gold); }
+@media (pointer: coarse) {
+  #name-dialog { margin-block-start: max(16px, env(safe-area-inset-top)); }
+}
 .modal .screen-number-setting input { width: 22px; height: 22px; flex: none; accent-color: var(--green); }
 .panel .view-picker { width: 100%; border: 0; border-radius: 13px; padding: 14px; background: #175b39; color: #fff; font-weight: 800; text-align: left; }
 #picker-choices { margin-block: 12px; }
