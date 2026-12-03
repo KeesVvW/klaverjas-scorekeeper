@@ -335,7 +335,14 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .play-action-grid .btn { min-width: 0; padding: 5px 7px; }
 .play-action-grid .btn-yellow { font-size: clamp(1.05rem, 4.5vw, 1.6rem); overflow-wrap: anywhere; }
 #play-actions > [data-action="edit-roem"] { width: 100%; margin-top: 5px; }
-#review-mirror { height: auto; min-height: 0; display: grid; grid-template-rows: auto auto minmax(min-content, 1fr); }
+#review-mirror {
+  height: auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(min-content, 1fr);
+}
+#review-mirror .review-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .duo-screen #review-mirror .review-scores output { font-size: clamp(2.2rem, min(17vw, 13dvh), 5.2rem); }
 #review-mirror .review-scores .score-card { display: grid; align-content: center; min-height: 112px; }
 #review-mirror .review-scores h3 { font-size: clamp(1.05rem, 5vw, 1.65rem); }
@@ -362,6 +369,9 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 
 #mirror-view { min-height: 0; }
 .mirror-layout { flex: 1; align-items: stretch; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
+#screen-play:not(:has(.construction)) .mirror-layout {
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+}
 .mirror-trump { align-content: stretch; }
 .mirror-view:not(:has(.mirror-cards)) .mirror-trump .suit-card { container-type: size; min-height: 110px; }
 .mirror-view:has(.mirror-cards) .mirror-trump { align-content: center; }
@@ -371,6 +381,9 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 .mirror-view:not(:has(.mirror-cards)) .mirror-trump .suit-card > span {
   font-size: clamp(2rem, min(91cqi, 59cqb), 13rem);
+}
+#screen-play:not(:has(.construction)) .mirror-trump .suit-card > span {
+  font-size: clamp(2rem, min(103cqi, 72cqb), 13rem);
 }
 .mirror-roem { display: grid; padding-block: clamp(4px, 2dvh, 20px); }
 .mirror-roem .score-columns { grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
