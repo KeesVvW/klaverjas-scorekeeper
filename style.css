@@ -67,7 +67,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .duo-screen .score-card p { margin: 1px 0; }
 .duo-screen .score-card small { display: block; font-size: .78rem; line-height: 1.18; }
 .mirror-outcome { text-align: center; margin: 2px 0; font-weight: 900; color: var(--gold); }
-.mirror-cards .score-card output { font-size: clamp(1.65rem, 4dvh, 2.45rem); }
 .duo-screen .roem-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .duo-screen .roem-buttons button, .pit-button { padding: 5px 2px; min-height: 32px; font-size: .875rem; }
 .roem-buttons button.pit-button { background: #0005; color: var(--gold); }
@@ -254,9 +253,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 .mirror-roem .score-columns { grid-template-columns: 1fr; }
 .mirror-roem .score-card output { font-size: clamp(1.8rem, 5dvh, 2.8rem); }
-.mirror-view:has(.mirror-cards) .mirror-trump .suit-card { width: clamp(35px, 12vw, 56px); font-size: 2rem; }
-.mirror-view:has(.mirror-cards) .mirror-trump strong { font-size: clamp(1rem, 4.8vw, 1.55rem); }
-.mirror-view:has(.mirror-cards) .mirror-roem .score-card output { font-size: 1.35rem; }
 .duo-screen .going-control { justify-content: start; align-items: center; gap: 7px; }
 .going-rows { flex: 1; min-width: 0; }
 .going-rows > div { display: grid; grid-template-columns: minmax(0, 3fr) minmax(4.5rem, 2fr); gap: 7px; align-items: baseline; }
@@ -316,6 +312,21 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 #screen-deal .player-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 4px 0 8px; }
 #screen-deal .player-team button { min-height: 44px; margin: 0; padding: 6px 10px; overflow-wrap: anywhere; }
 .construction { margin: 0 0 8px; text-align: center; color: var(--gold); font-weight: 750; }
+.duo-screen .correction-title, .duo-screen .correction-mirror h2 {
+  color: var(--gold);
+  font-size: clamp(1.35rem, min(9vw, 6dvh), 2.65rem);
+  line-height: 1.1;
+  margin: 4px 0 8px;
+}
+.correction-mirror .correction-roem { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.duo-screen .correction-roem .score-card { padding: clamp(5px, 1.6dvh, 14px) 6px; }
+.duo-screen .correction-roem .score-card output { font-size: clamp(1.6rem, 7vw, 3rem); }
+#message-dialog:has(.help-placeholder) h2, #message-dialog .help-placeholder {
+  color: var(--gold);
+  font-size: clamp(1.7rem, 10vw, 3rem);
+  font-weight: 800;
+  line-height: 1.18;
+}
 .play-roles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; background: #0c3b2f; border-radius: 12px; padding: 7px; }
 .play-roles > div:last-child { text-align: right; }
 .play-roles strong, .play-roles small { display: block; overflow-wrap: anywhere; }
@@ -329,7 +340,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .mirror-trump .suit-card strong { color: #111; font-size: clamp(.85rem, 4vw, 1.35rem); }
 .mirror-layout { gap: clamp(6px, 3vw, 15px); }
 .duo-screen .mirror-roem .score-card output { font-size: clamp(2.2rem, 7dvh, 3.8rem); }
-.mirror-view:has(.mirror-cards) .mirror-roem .score-card output { font-size: 1.45rem; }
 .play-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 5px; }
 .play-action-grid > div { display: grid; gap: 5px; }
 .play-action-grid .btn { min-width: 0; padding: 5px 7px; }
@@ -370,27 +380,21 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 
 #mirror-view { min-height: 0; }
 .mirror-layout { flex: 1; align-items: stretch; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
-#screen-play:not(:has(.construction)) .mirror-layout {
+#screen-play .mirror-layout {
   grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
 }
 .mirror-trump { align-content: stretch; }
-.mirror-view:not(:has(.mirror-cards)) .mirror-trump .suit-card { container-type: size; min-height: 110px; }
-.mirror-view:has(.mirror-cards) .mirror-trump { align-content: center; }
+.mirror-view .mirror-trump .suit-card { container-type: size; min-height: 110px; }
 .duo-screen .mirror-trump .suit-card > span {
   font-size: clamp(2.9rem, min(30vw, 18dvh), 8rem);
   line-height: .95;
 }
-.mirror-view:not(:has(.mirror-cards)) .mirror-trump .suit-card > span {
-  font-size: clamp(2rem, min(91cqi, 59cqb), 13rem);
-}
-#screen-play:not(:has(.construction)) .mirror-trump .suit-card > span {
+#screen-play .mirror-trump .suit-card > span {
   font-size: clamp(2rem, min(103cqi, 72cqb), 13rem);
 }
 .mirror-roem { display: grid; padding-block: clamp(4px, 2dvh, 20px); }
 .mirror-roem .score-columns { grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
 .mirror-roem .score-card { display: flex; flex-direction: column; justify-content: center; }
-.mirror-view:has(.mirror-cards) .mirror-trump .suit-card > span { font-size: 2rem; }
-.mirror-view:has(.mirror-cards) .mirror-roem { padding-block: 0; }
 
 .going-highlight { box-shadow: inset 0 0 0 2px var(--yellow); }
 .player-picker.has-choice button:not(.selected) { background-image: linear-gradient(#0003, #0003); }
@@ -449,11 +453,5 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   #screen-play #play-actions .btn { min-height: 34px; font-size: .8rem; padding: 3px 4px; }
   #screen-play #play-actions .play-action-grid > .btn { font-size: .92rem; }
   #screen-play #play-actions .secondary-actions { margin-block: 2px 0; }
-  #screen-play .mirror-view:has(.mirror-cards) .mirror-trump .suit-card { width: clamp(35px, 12vw, 56px); }
-  #screen-play .mirror-view:has(.mirror-cards) .mirror-layout { gap: 5px; }
-  #screen-play .mirror-view:has(.mirror-cards) .mirror-roem .score-columns { gap: 3px; }
-  #screen-play .mirror-view:has(.mirror-cards) .score-card { padding: 2px 4px; }
-  #screen-play .mirror-view:has(.mirror-cards) .score-card h3 { margin: 0; font-size: .75rem; }
-  #screen-play .mirror-view:has(.mirror-cards) .score-card output { margin: 0; font-size: 1.1rem; }
   #screen-play .mirror-outcome { font-size: .8rem; }
 }

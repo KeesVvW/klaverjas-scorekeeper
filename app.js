@@ -244,7 +244,8 @@ function init() {
   }
 
   function showStorageWarning() {
-    $("#storage-stand").innerHTML = '<p>Bevestigde stand · ' + game.rounds.length + ' giften</p>'
+    const count = game.rounds.length;
+    $("#storage-stand").innerHTML = '<p>Stand na ' + count + (count === 1 ? ' gift' : ' giften') + '</p>'
       + scoreCards(totals(game.rounds), standDetails(), "large-scores");
     showDialog("#storage-dialog", "storage-warning");
   }
@@ -414,16 +415,18 @@ function init() {
   }
 
   function renderMirror(round) {
-    const cards = game.correction ? cardTotals(round.points) : null;
+    const roem = roemTotals(round.roem);
+    if (game.correction) {
+      $("#mirror-view").innerHTML = '<div class="correction-mirror"><h2>Roem Correctie</h2>'
+        + scoreCards(roem, undefined, "correction-roem") + '</div>';
+      return;
+    }
     const player = escape(game.players[round.going]);
     const color = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
     let content = '<div class="mirror-layout"><div class="mirror-trump"><div class="suit-card ' + color
       + ' going-highlight"><strong>' + player + '</strong><span>' + escape(round.suit) + '</span></div></div><div class="mirror-roem">'
-      + scoreCards(roemTotals(round.roem), undefined, "large-scores", teamOf(round.going)) + '</div></div>';
-    if (cards) {
-      content += '<p class="mirror-outcome">' + outcomeLabel(round, calculateRound(round)) + ' · Kaartpunten</p>'
-        + scoreCards(cards, undefined, "mirror-cards");
-    } else if (round.event) {
+      + scoreCards(roem, undefined, "large-scores", teamOf(round.going)) + '</div></div>';
+    if (round.event) {
       content += '<p class="mirror-outcome">' + outcomeLabel(round, calculateRound(round)) + '</p>';
     }
     $("#mirror-view").innerHTML = content;
@@ -432,7 +435,7 @@ function init() {
   function renderPlay() {
     const round = roundInUse();
     $("#play-heading").innerHTML = (game.correction
-      ? '<p class="construction">Under construction – bedoeld om een opgeslagen gift vanuit Scherm 006 te corrigeren.</p>' : "")
+      ? '<h2 class="correction-title">Correctiescherm</h2>' : "")
       + goingInfo(round);
     renderMirror(round);
     renderPlayControls();
@@ -837,7 +840,7 @@ function init() {
     "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
     "overview-next": resume,
     "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
-    "show-help": () => message("help", "Bediening", "<p>Tik op Puntentelling en kies het team waarvan je kaartpunten invoert. Controleer de uitslag samen en bevestig met JA. Houd in Puntenoverzicht een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
+    "show-help": () => message("help", "HELP", '<p class="help-placeholder">Under<br>Construction</p>'),
     "show-info": () => {
       $("#screen-number-setting").checked = showNumbers;
       $("#info-version").textContent = $('meta[name="app-version"]').content;
