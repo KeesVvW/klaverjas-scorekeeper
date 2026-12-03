@@ -691,7 +691,7 @@ function init() {
     const teamHeaders = [0, 1].map(team => '<th colspan="2" scope="colgroup">' + teamName(team)
       + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(game.players[seat])).join("<br>")
       + '</small></th>').join("");
-    const sums = [0, 1].map(() => ({points: 0, roem: 0, bonus: 0}));
+    const sums = [0, 1].map(() => ({points: 0, roem: 0}));
     const details = [];
     let rows = "";
     for (let index = 0; index < roundCount; index++) {
@@ -706,19 +706,26 @@ function init() {
         const receivingTeam = round.scores[0] > round.scores[1] ? 0 : 1;
         const transferred = ["pit", "wet", "renounce"].includes(type);
         const roem = awardedRoemTotals([round]);
+        const entries = round.roem || [];
+        const notation = ({amount}) => ROEM_NOTATION[amount] || number(amount);
         const attributes = history ? "" : ' data-round-index="' + index + '" tabindex="0" aria-label="Gift ' + gift + ' corrigeren"';
         const cells = round.scores.map((score, team) => {
           const bonus = type === "pit" && team === receivingTeam ? 100 : 0;
           const points = score - roem[team] - bonus;
+          const sheetRoem = roem[team] + bonus;
           sums[team].points += points;
-          sums[team].roem += roem[team];
-          sums[team].bonus += bonus;
-          const entries = (round.roem || []).filter(entry => transferred ? team === receivingTeam : entry.team === team);
-          const marks = entries.map(({amount}) => ROEM_NOTATION[amount] || number(amount)).join(" ");
+          sums[team].roem += sheetRoem;
+          const credited = entries.filter(entry => transferred ? team === receivingTeam : entry.team === team);
+          const moved = (type === "wet" || type === "renounce") && team !== receivingTeam
+            ? entries.filter(entry => entry.team === team) : [];
+          const marks = bonus ? ['<strong class="sheet-pit">Pit</strong>', ROEM_NOTATION[bonus]] : [];
+          marks.push(...credited.map(notation));
+          marks.push(...moved.map(entry => '<s class="sheet-roem-transferred" title="' + number(entry.amount)
+            + ' roem overgedragen">' + notation(entry) + '</s><span class="visually-hidden"> (overgedragen)</span>'));
           const pointLabel = type === "wet" && team !== receivingTeam ? "NAT" : number(points);
           return '<td' + (team === goingTeam ? ' class="sheet-going"><span class="visually-hidden">Gegaan: </span>' : '>') + pointLabel
-            + (bonus ? '<small>PIT +100</small>' : '') + '</td><td title="' + number(roem[team]) + ' roem">'
-            + (marks || '–') + '</td>';
+            + '</td><td title="' + number(sheetRoem) + ' toegekend in de roemkolom">'
+            + (marks.length ? marks.join(" ") : '–') + '</td>';
         }).join("");
         rows += '<tr' + attributes + '><th scope="row">' + gift + '</th>' + cells + '</tr>';
         if (history) {
@@ -745,7 +752,6 @@ function init() {
     const total = totals(confirmed);
     const footer = summaryRow("Kaartpunten", sums.map(team => team.points))
       + summaryRow("Roem", sums.map(team => team.roem))
-      + (sums.some(team => team.bonus) ? summaryRow("Pitbonus", sums.map(team => team.bonus)) : "")
       + summaryRow("Totaal", total);
     $(history ? "#history-sheet" : "#score-sheet").innerHTML = '<div class="sheet-wrap"><table class="score-sheet">'
       + columns + '<thead><tr><th rowspan="2" scope="col">Gift</th>' + teamHeaders + '</tr>'
