@@ -414,17 +414,18 @@ function init() {
   }
 
   function renderMirror(round) {
-    const result = calculateRound(round);
-    const cards = cardTotals(round.points);
+    const cards = game.correction ? cardTotals(round.points) : null;
     const player = escape(game.players[round.going]);
     const color = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
     let content = '<div class="mirror-layout"><div class="mirror-trump"><div class="suit-card ' + color
       + ' going-highlight"><strong>' + player + '</strong><span>' + escape(round.suit) + '</span></div></div><div class="mirror-roem">'
       + scoreCards(roemTotals(round.roem), undefined, "large-scores", teamOf(round.going)) + '</div></div>';
     if (cards) {
-      content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + ' · Kaartpunten</p>'
+      content += '<p class="mirror-outcome">' + outcomeLabel(round, calculateRound(round)) + ' · Kaartpunten</p>'
         + scoreCards(cards, undefined, "mirror-cards");
-    } else if (result) content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + '</p>';
+    } else if (round.event) {
+      content += '<p class="mirror-outcome">' + outcomeLabel(round, calculateRound(round)) + '</p>';
+    }
     $("#mirror-view").innerHTML = content;
   }
 
@@ -464,7 +465,7 @@ function init() {
       const active = keypad.team === team;
       return '<button class="card-input ' + (active ? "manual" : "computed")
         + '" data-points-team="' + team + '" aria-pressed="' + active + '"><span>'
-        + teamName(team) + '</span><strong>–</strong></button>';
+        + teamName(team) + '</span><strong>–</strong><small>' + (active ? 'Hier invoeren' : 'Automatisch') + '</small></button>';
     }).join("") + '</div>';
     const pitHint = roundInUse().event?.type === "pit"
       ? '<div class="keypad-pit"><span>PIT actief</span>' + button("PIT ongedaan maken", "undo-event") + '</div>' : "";
@@ -641,7 +642,7 @@ function init() {
     const scores = result.scores.map((value, team) => result.type === "wet" && team === result.subject ? "NAT" : value);
     const content = '<p class="round-status">' + giftLabel() + '</p><h2 class="gold">' + outcomeLabel(round, result) + '</h2>'
       + scoreCards(scores, [0, 1].map(team => resultDetails(result, team) + (team === goingTeam
-        ? '<p class="review-going">Gegaan · ' + escape(game.players[round.going]) + '</p>' : '')),
+        ? '<p class="review-going">Gegaan:<br>' + escape(game.players[round.going]) + '</p>' : '')),
       "large-scores review-scores", goingTeam);
     $("#review-result").innerHTML = content;
     $("#review-mirror").innerHTML = content;

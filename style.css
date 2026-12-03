@@ -78,9 +78,18 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .card-input span { font-size: .81rem; }
 .card-input strong { font-size: 1.2rem; }
 .card-input.computed strong { color: #ae1520; }
-.card-fields.entering .manual { outline: 2px solid var(--yellow); outline-offset: -2px; }
-.card-fields.entering .computed { background: #c2d2cc; }
-.card-fields.entering .computed span { color: #37504a; }
+.card-fields.entering .manual {
+  background: #fff1be;
+  box-shadow: inset 0 0 0 3px var(--yellow);
+}
+.card-fields.entering .computed { background: #bbc9c5; }
+.card-fields.entering .computed span, .card-fields.entering .computed small { color: #37504a; }
+.card-input small { display: block; font-size: .75rem; line-height: 1.15; }
+.card-input.manual small {
+  width: fit-content; max-width: 100%; margin: 2px auto 1px; padding: 2px 6px;
+  border-radius: 5px; background: #725300; color: white; font-weight: 850;
+}
+.card-input:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 #play-actions > .btn, .duo-screen .modal-actions .btn { min-height: 37px; padding: 5px 10px; }
 #play-actions > .btn[data-action="renounce"] { width: 100%; margin-top: 5px; }
 .event-summary { display: flex; justify-content: space-around; align-items: center; gap: 5px; padding-top: 4px; }
@@ -236,9 +245,8 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .mirror-trump { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .mirror-trump strong { overflow-wrap: anywhere; font-size: clamp(1.25rem, 6vw, 2.15rem); line-height: 1.06; }
 .duo-screen .mirror-trump .suit-card {
-  width: clamp(62px, min(29vw, 17dvh), 120px);
+  width: 100%;
   height: auto;
-  aspect-ratio: 5 / 7;
   border: 1px solid #e8e5df;
   border-radius: 8px;
   font-size: clamp(2.8rem, 18vw, 5.5rem);
@@ -316,7 +324,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .play-roles strong span { color: #d2e5dd; font-weight: 650; }
 .duo-screen .mirror-trump .suit-card {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  width: clamp(66px, min(40vw, 24dvh), 184px);
   padding: 4px; text-align: center;
 }
 .mirror-trump .suit-card strong { color: #111; font-size: clamp(.85rem, 4vw, 1.35rem); }
@@ -355,10 +362,15 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 
 #mirror-view { min-height: 0; }
 .mirror-layout { flex: 1; align-items: stretch; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
-.mirror-trump { align-content: center; }
+.mirror-trump { align-content: stretch; }
+.mirror-view:not(:has(.mirror-cards)) .mirror-trump .suit-card { container-type: size; min-height: 110px; }
+.mirror-view:has(.mirror-cards) .mirror-trump { align-content: center; }
 .duo-screen .mirror-trump .suit-card > span {
   font-size: clamp(2.9rem, min(30vw, 18dvh), 8rem);
   line-height: .95;
+}
+.mirror-view:not(:has(.mirror-cards)) .mirror-trump .suit-card > span {
+  font-size: clamp(2rem, min(91cqi, 59cqb), 13rem);
 }
 .mirror-roem { display: grid; padding-block: clamp(4px, 2dvh, 20px); }
 .mirror-roem .score-columns { grid-template-rows: repeat(2, minmax(min-content, 1fr)); }
@@ -383,7 +395,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 
 @media (max-height: 680px) {
-  .duo-screen .mirror-trump .suit-card { width: clamp(62px, min(35vw, 20dvh), 132px); }
   .duo-screen .mirror-trump .suit-card > span { font-size: clamp(2.6rem, min(27vw, 15dvh), 5.5rem); }
   .duo-screen .roem-buttons button { min-height: 28px; }
   .duo-screen .secondary-actions .btn { min-height: 30px; }
@@ -424,7 +435,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   #screen-play #play-actions .btn { min-height: 34px; font-size: .8rem; padding: 3px 4px; }
   #screen-play #play-actions .play-action-grid > .btn { font-size: .92rem; }
   #screen-play #play-actions .secondary-actions { margin-block: 2px 0; }
-  #screen-play .mirror-trump .suit-card { width: clamp(62px, min(32vw, 16dvh), 108px); }
   #screen-play .mirror-view:has(.mirror-cards) .mirror-trump .suit-card { width: clamp(35px, 12vw, 56px); }
   #screen-play .mirror-view:has(.mirror-cards) .mirror-layout { gap: 5px; }
   #screen-play .mirror-view:has(.mirror-cards) .mirror-roem .score-columns { gap: 3px; }
