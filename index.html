@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V1.7 -->
+<!-- Klaverjas Scorekeeper V1.8 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V1.7">
-  <title>Klaverjas Scorekeeper V1.7</title>
-  <link rel="stylesheet" href="style.css?v=1.7">
+  <meta name="app-version" content="V1.8">
+  <title>Klaverjas Scorekeeper V1.8</title>
+  <link rel="stylesheet" href="style.css?v=1.8">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,13 +25,14 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V1.7</span></button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V1.8</span></button>
         <button class="btn btn-dark btn-large" data-action="continue-game">Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
       </div>
       <div class="home-footer">
         <button class="round-button" data-action="show-help" aria-label="Hulp">?</button>
+        <button id="info-button" type="button" class="round-button" data-action="show-info" aria-label="Informatie">i</button>
       </div>
     </section>
 
@@ -97,6 +98,7 @@
 
     <section id="screen-overview" class="screen" aria-labelledby="overview-title">
       <header class="screen-header"><button class="back" data-action="overview-back" aria-label="Terug">‹</button><h2 id="overview-title">Puntenoverzicht</h2></header>
+      <p class="construction">Under construction</p>
       <div class="total-banner"><div><span id="overview-team0">WIJ</span><strong id="total0">0</strong></div><div><span id="overview-team1">ZIJ</span><strong id="total1">0</strong></div></div>
       <div class="table-wrap"><table><thead><tr><th>Gift</th><th id="th-team0">WIJ</th><th id="th-team1">ZIJ</th><th>Bijzonderheid</th></tr></thead><tbody id="round-table"></tbody><tfoot><tr><th>Totaal</th><th id="foot0">0</th><th id="foot1">0</th><th></th></tr></tfoot></table></div>
       <p class="hold-hint">Houd een gift 3 seconden ingedrukt om te corrigeren.</p>
@@ -121,7 +123,7 @@
   <dialog id="info-dialog" class="modal" aria-labelledby="info-title">
     <form method="dialog">
       <h2 id="info-title">Klaverjas Scorekeeper</h2>
-      <p>Praktijktest <span id="info-version">V1.7</span>. Spelgegevens worden lokaal bewaard.</p>
+      <p>Praktijktest <span id="info-version">V1.8</span>. Spelgegevens worden lokaal bewaard.</p>
       <label class="screen-number-setting"><input id="screen-number-setting" type="checkbox" role="switch"> Toon schermnummers</label>
       <button class="btn btn-primary full">Sluiten</button>
     </form>
@@ -139,13 +141,20 @@
     <form method="dialog"><button class="btn btn-dark full">Annuleren</button></form>
   </dialog>
 
+  <dialog id="points-dialog" class="modal points-dialog" aria-label="Puntentelling"><div id="points-body"></div></dialog>
   <dialog id="table-notice" class="table-notice" aria-label="Tafelmelding"><div id="notice-mirror" class="notice-mirror" aria-hidden="true"></div><div id="notice-control"></div></dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <dialog id="storage-dialog" class="modal" aria-labelledby="storage-title">
+    <form method="dialog">
+      <h2 id="storage-title">Lokaal opslaan is niet beschikbaar</h2>
+      <div id="storage-stand"></div>
+      <p>Laat dit tabblad open en maak een screenshot van de stand.</p>
+      <button class="btn btn-primary full">Sluiten</button>
+    </form>
+  </dialog>
   <div id="view-chrome">
     <output id="view-number" hidden></output>
-    <button id="info-button" type="button" class="round-button" data-action="show-info" aria-label="Informatie">i</button>
   </div>
-  <script src="schermregister.js?v=1.7"></script>
-  <script src="app.js?v=1.7"></script>
+  <script src="schermregister.js?v=1.8"></script>
+  <script src="app.js?v=1.8"></script>
 </body>
 </html>

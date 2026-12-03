@@ -21,7 +21,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 
 .suit-picker [data-suit="♠"], .suit-picker [data-suit="♣"] {
   color: #000;
-  background: #e1e8e3;
 }
 .suit-picker [data-suit="♠"].selected,
 .suit-picker [data-suit="♣"].selected {
@@ -285,17 +284,72 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   font-size: .8rem;
   font-weight: 750;
 }
-#info-button {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
-  width: 36px;
-  height: 36px;
-  pointer-events: auto;
-}
-.toast.show { bottom: max(50px, calc(45px + env(safe-area-inset-bottom))); }
+#info-button { margin-left: auto; }
 .screen-number-setting { display: flex; align-items: center; gap: 9px; font-weight: 750; cursor: pointer; }
 .modal .screen-number-setting input { width: 22px; height: 22px; flex: none; accent-color: var(--green); }
 .panel .view-picker { width: 100%; border: 0; border-radius: 13px; padding: 14px; background: #175b39; color: #fff; font-weight: 800; text-align: left; }
 #picker-choices { margin-block: 12px; }
 #picker-choices [aria-pressed="true"] { border-color: var(--yellow); }
+
+.team-setup > label:first-child { text-align: center; margin-bottom: 0; }
+.view-picker { position: relative; }
+.panel .view-picker { padding-inline-end: 40px; }
+.view-picker::after {
+  content: ""; position: absolute; inset-inline-end: 16px; top: 45%;
+  width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+#screen-deal .screen-header { margin-bottom: 8px; }
+#screen-deal .panel { margin-bottom: 4px; padding: 10px 12px; }
+#screen-deal .panel label { margin-bottom: 4px; }
+#screen-deal .view-picker { padding-block: 9px; }
+#screen-deal .center { margin: 3px 0 4px; }
+#screen-deal #first-speaker { font-size: 1.06rem; }
+#screen-deal hr { margin: 6px 0; }
+#screen-deal .suit-picker { margin: 5px 0; }
+#screen-deal .suit-picker button { height: clamp(42px, 7dvh, 60px); }
+#screen-deal .player-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 4px 0 8px; }
+#screen-deal .player-team button { min-height: 44px; margin: 0; padding: 6px 10px; overflow-wrap: anywhere; }
+.construction { margin: 0 0 8px; text-align: center; color: var(--gold); font-weight: 750; }
+.play-roles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; background: #0c3b2f; border-radius: 12px; padding: 7px; }
+.play-roles > div:last-child { text-align: right; }
+.play-roles strong, .play-roles small { display: block; overflow-wrap: anywhere; }
+.play-roles .round-status { align-self: center; }
+.play-roles small { color: #cae0d7; }
+.play-roles strong span { color: #d2e5dd; font-weight: 650; }
+.duo-screen .mirror-trump .suit-card {
+  display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  width: clamp(72px, min(34vw, 21dvh), 145px);
+  padding: 4px; text-align: center;
+}
+.mirror-trump .suit-card strong { color: #111; font-size: clamp(.85rem, 4vw, 1.35rem); }
+.mirror-layout { gap: clamp(6px, 3vw, 15px); }
+.duo-screen .mirror-roem .score-card output { font-size: clamp(2.2rem, 7dvh, 3.8rem); }
+.mirror-view:has(.mirror-cards) .mirror-roem .score-card output { font-size: 1.45rem; }
+.play-action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 5px; }
+.play-action-grid > div { display: grid; gap: 5px; }
+.play-action-grid .btn { min-width: 0; padding: 5px 7px; }
+.play-action-grid .btn-yellow { font-size: clamp(1.05rem, 4.5vw, 1.6rem); overflow-wrap: anywhere; }
+#play-actions > [data-action="edit-roem"] { width: 100%; margin-top: 5px; }
+#review-mirror { height: auto; min-height: clamp(190px, 39dvh, 350px); }
+.duo-screen #review-mirror .review-scores output { font-size: clamp(2.2rem, 13vw, 5rem); }
+#review-mirror .review-scores .score-card { align-content: center; min-height: clamp(94px, 23dvh, 190px); }
+.points-dialog { padding: clamp(10px, 4vw, 21px); max-height: 86dvh; }
+.points-dialog h2 { margin: 6px 0 3px; font-size: 1.12rem; }
+.points-dialog .score-card { padding: 4px; }
+.points-dialog .score-card output { font-size: 1.6rem; }
+.points-dialog .card-fields { margin-top: 0; }
+.points-dialog .card-input strong { font-size: 1.6rem; }
+.points-dialog .keypad button { min-height: 40px; }
+.roem-entry { padding-block: 13px; }
+.roem-entry strong { display: block; margin-bottom: 8px; }
+.table-notice #notice-mirror:has(.stand-mirror-scores) { align-content: stretch; grid-template-rows: auto auto minmax(0, 1fr); }
+.stand-mirror-scores .score-card { display: grid; align-content: center; gap: 5px; padding: 6px; }
+.stand-mirror-scores .score-card h3 { font-size: clamp(1.1rem, 7vw, 2.3rem); overflow-wrap: anywhere; }
+.stand-mirror-scores .score-card output { color: white; font-size: clamp(2.05rem, 12vw, 4.5rem); }
+.stand-roem { margin: 2px 0; font-size: .9rem; }
+.table-notice[data-effect="roem"] .notice-name,
+.table-notice[data-effect="pit"] .notice-name {
+  font-size: clamp(1.65rem, min(26vw, 16dvh), 10rem);
+  font-size: clamp(1.65rem, min(28cqi, 16dvh), 10rem);
+}

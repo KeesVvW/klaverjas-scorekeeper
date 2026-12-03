@@ -50,6 +50,7 @@ function legacyRound(raw, dealer, teams, players) {
   round.stage = Array.isArray(raw.scores) ? "confirmed" : (raw.started ? "play" : "deal");
   if (raw.scores) {
     round.scores = raw.scores;
+    round.resultType = raw.type || "normal";
     round.legacyNote ||= raw.label;
   }
   return round;
@@ -120,6 +121,22 @@ function totals(rounds) {
   return rounds.reduce((sum, round) => sum.map((value, team) => value + round.scores[team]), [0, 0]);
 }
 
+function awardedRoemTotals(rounds) {
+  const sum = [0, 0];
+  for (const round of rounds) {
+    const earned = roemTotals(round.roem || []);
+    const type = round.resultType || round.event?.type;
+    if (["pit", "wet", "renounce"].includes(type)) {
+      const receivingTeam = round.scores[0] > round.scores[1] ? 0 : 1;
+      sum[receivingTeam] += earned[0] + earned[1];
+    } else {
+      sum[0] += earned[0];
+      sum[1] += earned[1];
+    }
+  }
+  return sum;
+}
+
 function isGameFinished(game) {
   return game.duration >= 1000
     ? totals(game.rounds).some(score => score >= game.duration)
@@ -149,7 +166,7 @@ function confirmRound(game) {
 
 if (typeof module !== "undefined") {
   module.exports = {newGameState, newRound, loadGame, nextDealer, teamOf, cardTotals, roemTotals,
-    calculateRound, totals, isGameFinished, confirmRound};
+    calculateRound, totals, awardedRoemTotals, isGameFinished, confirmRound};
 }
 
 if (typeof document !== "undefined") init();
@@ -173,8 +190,6 @@ function init() {
   const dialogs = new Map();
   const observedDialogs = new WeakSet();
   let showNumbers = false;
-  let storageWarning = false;
-  let warningTimer;
   let picker;
   try { showNumbers = localStorage.getItem(SCREEN_NUMBER_KEY) === "true"; }
   catch { /* Numbering defaults to off when browser storage is unavailable. */ }
@@ -196,7 +211,6 @@ function init() {
     if (screen === "setup" && namesBack) return "names";
     if (screen === "deal" && (game.correction || roundInUse()?.returnToPlay)) return "deal-edit";
     if (screen === "play") {
-      if (keypad) return keypad.invalid ? "keypad-error" : "keypad";
       if (game.correction) return "play-edit";
     }
     return screen;
@@ -204,14 +218,11 @@ function init() {
 
   function syncView() {
     const top = [...dialogs].reverse().find(([dialog]) => dialog.open);
-    const key = storageWarning ? "storage-warning" : (top?.[1] || currentScreenKey());
+    const key = top?.[1] || currentScreenKey();
     const host = top?.[0] || $("#app");
     const chrome = $("#view-chrome");
     const badge = $("#view-number");
-    const toast = $("#toast");
     if (chrome.parentElement !== host) host.append(chrome);
-    if (toast.parentElement !== host) host.append(toast);
-    $("#info-button").hidden = top?.[1] === "info";
     badge.hidden = !showNumbers;
     badge.textContent = "Scherm " + views.get(key).number;
   }
@@ -232,16 +243,9 @@ function init() {
   }
 
   function showStorageWarning() {
-    storageWarning = true;
-    $("#toast").textContent = "Lokaal opslaan is niet beschikbaar. Houd dit tabblad open.";
-    $("#toast").classList.add("show");
-    syncView();
-    clearTimeout(warningTimer);
-    warningTimer = setTimeout(() => {
-      storageWarning = false;
-      $("#toast").classList.remove("show");
-      syncView();
-    }, 6000);
+    $("#storage-stand").innerHTML = '<p>Bevestigde stand · ' + game.rounds.length + ' giften</p>'
+      + scoreCards(totals(game.rounds), standDetails(), "large-scores");
+    showDialog("#storage-dialog", "storage-warning");
   }
 
   function save() {
@@ -384,19 +388,12 @@ function init() {
     return '<span class="suit-card ' + color + '">' + escape(suit) + '</span>';
   }
 
-  function goingInfo(round, view = "review") {
+  function goingInfo(round) {
     const player = escape(game.players[round.going]);
     const team = teamName(teamOf(round.going));
-    const suit = suitCard(round.suit);
-    const heading = '<p class="round-status">' + giftLabel() + '</p>';
-    if (view === "control") {
-      const lead = escape(game.players[nextDealer(round.dealer)]);
-      return heading + '<div class="going-card going-control">' + suit + '<div class="going-rows">'
-        + '<div><strong>' + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
-        + '<div><strong>' + lead + '</strong><small>Komt uit</small></div></div></div>';
-    }
-    return heading + '<div class="going-card">' + suit + '<div><small>GAAT</small><strong>'
-      + team + ' · ' + escape(playerLabel(round.going)) + '</strong></div></div>';
+    const lead = escape(game.players[nextDealer(round.dealer)]);
+    return '<div class="play-roles"><div><strong>' + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
+      + '<p class="round-status">' + giftLabel() + '</p><div><strong>' + lead + '</strong><small>Komt uit</small></div></div>';
   }
 
   function scoreCards(values, details = ["", ""], extra = "") {
@@ -416,8 +413,9 @@ function init() {
     const result = calculateRound(round);
     const cards = cardTotals(round.points);
     const player = escape(game.players[round.going]);
-    let content = '<div class="mirror-layout"><div class="mirror-trump"><strong>' + player + '</strong>'
-      + suitCard(round.suit) + '</div><div class="mirror-roem"><h2 class="gold">ROEM</h2>'
+    const color = /[♥♦]/.test(round.suit) ? "red-suit" : "black-suit";
+    let content = '<div class="mirror-layout"><div class="mirror-trump"><div class="suit-card ' + color
+      + '"><strong>' + player + '</strong><span>' + escape(round.suit) + '</span></div></div><div class="mirror-roem">'
       + scoreCards(roemTotals(round.roem), undefined, "large-scores") + '</div></div>';
     if (cards) {
       content += '<p class="mirror-outcome">' + outcomeLabel(round, result) + ' · Kaartpunten</p>'
@@ -428,7 +426,9 @@ function init() {
 
   function renderPlay() {
     const round = roundInUse();
-    $("#play-heading").innerHTML = goingInfo(round, "control");
+    $("#play-heading").innerHTML = (game.correction
+      ? '<p class="construction">Under construction – bedoeld om een opgeslagen gift vanuit Scherm 006 te corrigeren.</p>' : "")
+      + goingInfo(round);
     renderMirror(round);
     renderPlayControls();
   }
@@ -436,53 +436,51 @@ function init() {
   function renderPlayControls() {
     const round = roundInUse();
     const roem = roemTotals(round.roem);
-    const visiblePoints = keypad ? keypadPoints() : round.points;
-    const cards = cardTotals(visiblePoints);
-    const manualTeam = keypad?.team ?? round.points?.team;
-    const fields = '<div class="score-columns card-fields' + (keypad ? ' entering' : '') + '">' + [0, 1].map(team => {
-      const manual = team === manualTeam;
-      const active = keypad?.team === team;
-      const value = active ? (keypad.value || "–") : (cards?.[team] ?? "–");
-      return '<button class="card-input ' + (manual ? "manual" : "computed")
-        + '" data-points-team="' + team + '" aria-pressed="' + active + '"><span>'
-        + teamName(team) + ' · Kaartpunten</span><strong>' + value + '</strong></button>';
-    }).join("") + '</div>';
-    const input = $("#play-input");
-    if (keypad) {
-      const pitHint = round.event?.type === "pit"
-        ? '<div class="keypad-pit"><span>PIT actief</span>' + button("PIT ongedaan maken", "undo-event") + '</div>' : "";
-      input.innerHTML = fields + pitHint + '<div class="inline-keyboard" aria-label="Kaartpunten invoeren"><div class="keypad">'
-        + ["1","2","3","4","5","6","7","8","9","clear","0","back"].map(key => {
-          const label = {clear: "Wissen", back: "⌫"}[key] || key;
-          return '<button data-key="' + key + '"' + (key === "back" ? ' aria-label="Laatste cijfer verwijderen"' : "") + ">" + label + "</button>";
-        }).join("") + '</div><p id="key-error" class="error" aria-live="polite"></p><div class="modal-actions">'
-        + button("Annuleren", "cancel-keypad") + button("Gereed", "done-keypad", "yellow") + '</div></div>';
-      $("#play-actions").innerHTML = "";
-      syncView();
-      return;
-    }
-    input.innerHTML = '<h2 class="gold">ROEM</h2>' + scoreCards(roem, [0, 1].map(team =>
+    $("#play-input").innerHTML = '<h2 class="gold">ROEM</h2>' + scoreCards(roem, [0, 1].map(team =>
       '<div class="roem-buttons" data-team="' + team + '">' + ROEM_VALUES.map(value =>
         '<button data-roem="' + value + '">+' + value + '</button>').join("")
-      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button></div>'))
-      + fields;
+      + '<button class="pit-button" data-pit-team="' + team + '"' + (round.event ? " disabled" : "") + '>PIT</button></div>'));
     const result = calculateRound(round);
     const eventControls = round.event
       ? '<div class="event-summary"><strong>' + outcomeLabel(round, result) + '</strong>' + button("Ongedaan maken", "undo-event") + '</div>'
       : button("Verzaakt", "renounce");
-    $("#play-actions").innerHTML = eventControls + '<div class="secondary-actions">'
-      + button("Tussenstand", "stand") + button("Roem corrigeren", "edit-roem")
-      + button("Gift wijzigen", "edit-gift") + button("Namen wijzigen", "edit-names")
+    $("#play-actions").innerHTML = button("Roem corrigeren", "edit-roem")
+      + '<div class="play-action-grid"><div>' + eventControls + button("Gift wijzigen", "edit-gift") + '</div>'
+      + button(round.event ? "Score controleren" : "Puntentelling", round.event ? "review" : "open-keypad", "yellow")
+      + '</div><div class="secondary-actions">' + button("Tussenstand", "stand") + button("Namen wijzigen", "edit-names")
       + (game.correction ? button("Correctie annuleren", "cancel-edit") : "")
-      + '</div><button class="btn btn-yellow full" data-action="review"' + (!result ? " disabled" : "") + '>Uitslag bekijken</button>';
+      + '</div>';
     syncView();
+  }
+
+  function renderKeypad() {
+    const roem = roemTotals(roundInUse().roem);
+    const fields = '<div class="score-columns card-fields entering">' + [0, 1].map(team => {
+      const active = keypad.team === team;
+      return '<button class="card-input ' + (active ? "manual" : "computed")
+        + '" data-points-team="' + team + '" aria-pressed="' + active + '"><span>'
+        + teamName(team) + '</span><strong>–</strong></button>';
+    }).join("") + '</div>';
+    const pitHint = roundInUse().event?.type === "pit"
+      ? '<div class="keypad-pit"><span>PIT actief</span>' + button("PIT ongedaan maken", "undo-event") + '</div>' : "";
+    $("#points-body").innerHTML = '<h2 class="gold">Roem</h2>' + scoreCards(roem)
+      + '<h2 class="gold">Behaalde punten</h2>' + fields
+      + '<h2 class="gold">Totaal</h2>' + scoreCards(["–", "–"], undefined, "keypad-totals")
+      + pitHint + '<div class="inline-keyboard" aria-label="Kaartpunten invoeren"><div class="keypad">'
+      + ["1","2","3","4","5","6","7","8","9","clear","0","back"].map(key => {
+        const label = {clear: "Wissen", back: "⌫"}[key] || key;
+        return '<button data-key="' + key + '"' + (key === "back" ? ' aria-label="Laatste cijfer verwijderen"' : "") + ">" + label + "</button>";
+      }).join("") + '</div><p id="key-error" class="error" aria-live="polite"></p><div class="modal-actions">'
+      + button("Annuleren", "cancel-keypad") + button("Gereed", "done-keypad", "yellow") + '</div></div>';
+    updateKeypadValues();
   }
 
   function openKeypad(team) {
     if (keypad?.team === team) return;
     const cards = cardTotals(keypad ? keypadPoints() : roundInUse().points);
     keypad = {team, value: cards ? String(cards[team]) : ""};
-    renderPlayControls();
+    renderKeypad();
+    showDialog("#points-dialog", "keypad");
   }
 
   function keypadPoints() {
@@ -494,15 +492,22 @@ function init() {
     if (key === "clear") keypad.value = "";
     else if (key === "back") keypad.value = keypad.value.slice(0, -1);
     else if (keypad.value.length < 3) keypad.value = (keypad.value + key).replace(/^0+(?=\d)/, "");
-    const cards = cardTotals(keypadPoints());
-    for (const team of [0, 1]) {
-      const field = $('#play-input [data-points-team="' + team + '"] strong');
-      field.textContent = team === keypad.team ? (keypad.value || "–") : (cards?.[team] ?? "–");
-    }
+    updateKeypadValues();
     $("#key-error").textContent = "";
     if (keypad.invalid) {
       keypad.invalid = false;
-      syncView();
+      showDialog("#points-dialog", "keypad");
+    }
+  }
+
+  function updateKeypadValues() {
+    const cards = cardTotals(keypadPoints());
+    const roem = roemTotals(roundInUse().roem);
+    for (const team of [0, 1]) {
+      $('#points-body [data-points-team="' + team + '"] strong').textContent =
+        team === keypad.team ? (keypad.value || "–") : (cards?.[team] ?? "–");
+      $("#points-body .keypad-totals ." + (team === 0 ? "us" : "them") + " output").textContent =
+        cards ? number(cards[team] + roem[team]) : "–";
     }
   }
 
@@ -512,44 +517,52 @@ function init() {
     if (!cardTotals(points)) {
       $("#key-error").textContent = "Vul 0 tot en met 162 in.";
       keypad.invalid = true;
-      syncView();
+      showDialog("#points-dialog", "keypad-error");
       return;
     }
     roundInUse().points = points;
     keypad = null;
-    save();
-    renderPlay();
+    $("#points-dialog").close();
+    setStage("review");
   }
 
-  function showNotice(content, effect = "") {
+  function showNotice(content, effect = "", {balloonCount = 0, afterClose, mirrorContent = content} = {}) {
     const notice = $("#table-notice");
     const playersOnly = effect === "roem" || effect === "pit" || effect === "warning";
     notice.dataset.effect = effect;
     notice.dataset.layout = playersOnly ? "players" : "duo";
     const bursts = '<i class="firework"></i>'.repeat(effect === "pit" ? 5 : 3);
-    const balloons = '<i class="balloon"></i>'.repeat(effect === "pit" ? 5 : 0);
+    const colors = ["#fb6684", "#ffc645", "#69d6fc", "#76ec98", "#d5a0ff"];
+    const balloons = Array.from({length: balloonCount}, (_, index) => {
+      const x = 5 + ((index * 37 + 13) % 87);
+      return '<i class="balloon" style="--x:' + x + '%;--balloon:' + colors[index % colors.length]
+        + ';--delay:' + (index % 8) * 90 + 'ms"></i>';
+    }).join("");
     const celebration = effect === "roem" || effect === "pit"
       ? '<div class="celebration" aria-hidden="true">' + bursts + balloons + '</div>' : "";
     const warning = effect === "warning" ? '<span class="notice-warning-icon" aria-hidden="true">⚠</span>' : "";
     const mirror = $("#notice-mirror");
     const control = $("#notice-control");
-    mirror.innerHTML = celebration + warning + content;
+    mirror.innerHTML = celebration + warning + mirrorContent;
     mirror.setAttribute("aria-hidden", String(!playersOnly));
     control.hidden = playersOnly;
     control.innerHTML = playersOnly ? "" : content;
     const noticeView = {roem: "roem", pit: "pit", warning: "renounce"}[effect] || "stand";
     showDialog("#table-notice", noticeView);
     clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => { if (notice.open) notice.close(); }, NOTICE_DURATION);
+    noticeTimer = setTimeout(() => {
+      if (notice.open) notice.close();
+      afterClose?.();
+    }, NOTICE_DURATION);
   }
 
   function addRoem(team, amount) {
     const round = roundInUse();
     round.roem.push({team, amount});
-    save();
     renderPlay();
     showNotice('<p class="notice-name">' + teamName(team) + '</p><strong class="notice-number">+' + amount
-      + '</strong><h2 class="notice-title">ROEM</h2>', "roem");
+      + '</strong><h2 class="notice-title">ROEM</h2>', "roem", {balloonCount: amount / 10});
+    save();
   }
 
   function editRoem() {
@@ -581,12 +594,15 @@ function init() {
     const round = roundInUse();
     if (round.event) return;
     round.event = event;
-    save();
     renderPlay();
     const pit = event.type === "pit";
     const title = pit ? "PIT" : "VERZAAKT";
     const name = pit ? teamName(event.team) : escape(game.players[event.seat]);
-    showNotice('<h2 class="notice-title">' + title + '</h2><p class="notice-name">' + name + '</p>', pit ? "pit" : "warning");
+    showNotice('<h2 class="notice-title">' + title + '</h2><p class="notice-name">' + name + '</p>', pit ? "pit" : "warning", {
+      balloonCount: pit ? 20 : 0,
+      afterClose: () => { if (screen === "play" && roundInUse() === round && round.event === event) setStage("review"); }
+    });
+    save();
   }
 
   function openRenounce() {
@@ -601,6 +617,7 @@ function init() {
 
   function resultDetails(result, team) {
     if (result.type === "normal") return '<p>(' + result.roem[team] + ')</p>';
+    if (result.type === "wet" && result.subject === team) return '<p>0 punten</p>';
     if (result.winner !== team) return '<p>(0)</p>';
     const other = 1 - team;
     const roem = id => '<span class="roem-source-' + id + '">' + result.roem[id] + '</span>';
@@ -613,8 +630,9 @@ function init() {
   function renderReview() {
     const round = roundInUse();
     const result = calculateRound(round);
-    const content = goingInfo(round) + '<h2 class="gold">' + outcomeLabel(round, result) + '</h2>'
-      + scoreCards(result.scores, [0, 1].map(team => resultDetails(result, team)), "large-scores");
+    const scores = result.scores.map((value, team) => result.type === "wet" && team === result.subject ? "NAT" : value);
+    const content = '<p class="round-status">' + giftLabel() + '</p><h2 class="gold">' + outcomeLabel(round, result) + '</h2>'
+      + scoreCards(scores, [0, 1].map(team => resultDetails(result, team)), "large-scores review-scores");
     $("#review-result").innerHTML = content;
     $("#review-mirror").innerHTML = content;
   }
@@ -634,14 +652,21 @@ function init() {
     else show(isGameFinished(game) ? "final" : "deal");
   }
 
+  function standDetails() {
+    return awardedRoemTotals(game.rounds).map(value => '<p class="stand-roem">(' + number(value) + ' roem)</p>');
+  }
+
   function showStand() {
-    const [us, them] = totals(game.rounds);
+    const scores = totals(game.rounds);
+    const [us, them] = scores;
     const done = game.rounds.length;
     const fixed = game.duration < 1000;
     const lead = us === them ? "Gelijke stand" : teamName(us > them ? 0 : 1) + " staat " + number(Math.abs(us - them)) + " punten voor.";
-    showNotice('<h2>Tussenstand</h2><p>Na ' + done + (fixed ? " van " + game.duration : "")
-      + ' giftjes</p>' + scoreCards([us, them], undefined, "large-scores") + '<p>' + lead + '</p>'
-      + (fixed ? '<p>Nog ' + Math.max(game.duration - done, 0) + ' giftjes te spelen.</p>' : ""));
+    const heading = '<h2>Tussenstand</h2><p>Na ' + done + (fixed ? " van " + game.duration : "") + ' giftjes</p>';
+    const details = standDetails();
+    const control = heading + scoreCards(scores, details, "large-scores") + '<p>' + lead + '</p>'
+      + (fixed ? '<p>Nog ' + Math.max(game.duration - done, 0) + ' giftjes te spelen.</p>' : "");
+    showNotice(control, "", {mirrorContent: heading + scoreCards(scores, details, "large-scores stand-mirror-scores")});
   }
 
   function renderOverview() {
@@ -784,8 +809,9 @@ function init() {
     "edit-gift": () => { roundInUse().returnToPlay = true; setStage("deal"); },
     "edit-roem": editRoem,
     "renounce": openRenounce,
-    "undo-event": () => { roundInUse().event = null; save(); renderPlay(); },
-    "cancel-keypad": () => { keypad = null; renderPlayControls(); },
+    "undo-event": () => { roundInUse().event = null; save(); renderPlay(); if (keypad) renderKeypad(); },
+    "open-keypad": () => openKeypad(roundInUse().points?.team ?? teamOf(roundInUse().going)),
+    "cancel-keypad": () => { keypad = null; $("#points-dialog").close(); },
     "done-keypad": finishKeypad,
     "review": () => { if (calculateRound(roundInUse())) setStage("review"); },
     "reject-score": () => setStage("play"),
@@ -795,7 +821,7 @@ function init() {
     "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
     "overview-next": resume,
     "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
-    "show-help": () => message("help", "Bediening", "<p>Kies een team om kaartpunten in te voeren. Controleer de uitslag samen en bevestig met JA. Houd een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
+    "show-help": () => message("help", "Bediening", "<p>Tik op Puntentelling en kies het team waarvan je kaartpunten invoert. Controleer de uitslag samen en bevestig met JA. Houd in Puntenoverzicht een opgeslagen gift drie seconden ingedrukt om die te corrigeren.</p>"),
     "show-info": () => {
       $("#screen-number-setting").checked = showNumbers;
       $("#info-version").textContent = $('meta[name="app-version"]').content;
@@ -847,6 +873,7 @@ function init() {
     if (event.submitter?.value !== "cancel") saveName();
   });
   $("#table-notice").addEventListener("cancel", event => event.preventDefault());
+  $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });
   document.addEventListener("visibilitychange", syncWakeLock);
   $("#round-count").value = "16";
   show("home");
