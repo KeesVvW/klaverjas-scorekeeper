@@ -769,7 +769,8 @@ function init() {
   function renderOverview(history) {
     const confirmed = game.rounds;
     const roundCount = game.duration < 1000 ? Math.max(game.duration, confirmed.length) : confirmed.length;
-    const columns = '<colgroup><col></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>';
+    const teamColumns = '<colgroup><col class="sheet-points-column"><col></colgroup>';
+    const columns = '<colgroup><col class="sheet-gift-column"></colgroup>' + teamColumns.repeat(2);
     const teamHeaders = [0, 1].map(team => '<th colspan="2" scope="colgroup">' + teamName(team)
       + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(game.players[seat])).join("<br>")
       + '</small></th>').join("");
