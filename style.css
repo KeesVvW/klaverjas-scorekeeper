@@ -360,6 +360,12 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 .score-sheet tbody tr:nth-child(even) { background: #ffffff07; }
 .score-sheet tbody td:nth-child(4), .score-sheet tfoot td:last-child { border-inline-start: 1px solid var(--line); }
+.score-sheet :is(tbody, tfoot) :is(th, td) { font-size: 1.0625rem; }
+.score-sheet tbody tr:not(.sheet-checkpoint) td:is(:nth-child(3), :nth-child(5)) {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
 .score-sheet tbody .sheet-checkpoint { background: #1b5146; font-weight: 800; }
 .score-sheet .sheet-empty { color: var(--muted); }
 .score-sheet .sheet-correct {
@@ -368,11 +374,31 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 .overview-navigation { margin-top: auto; }
 .score-sheet .sheet-going { box-shadow: inset 0 0 0 1px var(--yellow); }
-.sheet-pit { color: var(--gold); }
-.sheet-roem-transferred { display: inline-block; position: relative; text-decoration: none; }
+.sheet-pit { color: var(--gold); font-size: .75rem; }
+.sheet-roem-transferred {
+  display: inline-block;
+  position: relative;
+  min-inline-size: 1.5em;
+  max-inline-size: 100%;
+  padding: .12em .2em;
+  border-radius: 4px;
+  background: #552f34;
+  vertical-align: middle;
+  line-height: 1.25;
+  text-decoration: none;
+}
 .sheet-roem-transferred::after {
-  content: ""; position: absolute; inset-inline: -2px; top: 50%;
-  border-top: 2px solid currentColor; transform: rotate(-42deg);
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(1.45em, 90%);
+  height: 3px;
+  border-radius: 3px;
+  background: #ffabb5;
+  box-shadow: 0 0 0 1px #552f34;
+  transform: translate(-50%, -50%) rotate(-48deg);
+  pointer-events: none;
 }
 .score-sheet tfoot th { font-size: .75rem; }
 .score-sheet tfoot tr:last-child { background: #164335; font-size: .95rem; }
