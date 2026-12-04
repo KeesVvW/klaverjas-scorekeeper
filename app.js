@@ -880,9 +880,15 @@ function init() {
   async function shareMatchResult() {
     if (screen !== "overview" || !isGameFinished(game)) return;
     const status = $("#match-share-status");
-    const lines = matchResultRows().map(({player, team, score}) => player + " – " + team + " – " + score);
     const title = "Wedstrijduitslag Klaverjas";
-    const text = [title, ...lines, $("#match-finished-at").textContent].join("\n");
+    const rows = [["Naam", "Team", "Punten"], ...matchResultRows().map(({player, team, score}) => [player, team, score])];
+    const cells = rows.map(row => row.map(value => value.normalize().replace(/\s+/gu, " ").replaceAll("```", "ˋˋˋ")));
+    const widths = cells[0].map((_, column) => Math.max(...cells.map(row => [...row[column]].length)));
+    const lines = cells.map(row => row.map((value, column) => {
+      const padding = " ".repeat(widths[column] - [...value].length);
+      return column === 2 ? padding + value : value + padding;
+    }).join("  "));
+    const text = [title, "```" + lines.join("\n") + "```", $("#match-finished-at").textContent].join("\n");
     status.hidden = true;
     try {
       if (navigator.share) {

@@ -408,11 +408,24 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .score-sheet tfoot th { font-size: .75rem; }
 .score-sheet tfoot tr:last-child { background: #164335; font-size: .95rem; }
 .overview-history { margin-block: 12px 8px; }
+.overview-history-completed {
+  display: none;
+  align-self: flex-end;
+  margin-bottom: 4px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: .82rem;
+  text-decoration: underline;
+}
+#screen-overview:has(.match-result:not([hidden])) :is(.overview-history, .overview-navigation) { display: none; }
+#screen-overview:has(.match-result:not([hidden])) .overview-history-completed { display: block; }
 .overview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 16px; }
 .overview-links a { color: var(--muted); line-height: 1.65; }
 .overview-links .btn { flex: 0 0 100%; }
 .overview-links [role="status"] { margin: 0; width: 100%; text-align: center; }
-.match-result { margin-block-start: 24px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.match-result { margin-block-end: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .match-result h3 { margin-top: 0; }
 .match-result :is(th, td) { text-align: left; overflow-wrap: anywhere; }
 .match-result :is(th, td):last-child { text-align: right; }
@@ -420,13 +433,22 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .match-result p { margin: 12px 0; }
 .match-result .btn { padding-inline: 8px; }
 @media print {
+  html:has(#screen-overview.active .match-result:not([hidden])),
   body:has(#screen-overview.active .match-result:not([hidden])),
   body:has(#screen-overview.active .match-result:not([hidden])) .app-shell {
     display: block;
+    height: auto;
     min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
     background: white;
+    box-shadow: none;
     color: black;
-    color-scheme: light;
+    color-scheme: only light;
+    overflow: visible;
   }
   body:has(#screen-overview.active .match-result:not([hidden])) #view-chrome,
   #screen-overview.active:has(.match-result:not([hidden])) > :not(.match-result),
