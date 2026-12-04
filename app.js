@@ -9,7 +9,7 @@ const SUITS = ["♥", "♠", "♦", "♣"];
 const ROEM_VALUES = [20, 40, 50, 70, 100];
 const ROEM_NOTATION = {20: "I", 40: "II", 50: "V", 70: "VI", 100: "VV"};
 const DURATIONS = [16, 8, 1000, 1500];
-const NOTICE_DURATION = 3000;
+const NOTICE_DURATION_KEY = "klaverjas-scorekeeper-notice-duration";
 const DEFAULT_TEAMS = ["WIJ", "ZIJ"];
 const DEFAULT_PLAYERS = Object.fromEntries(SEATS.map(id => [id, "Speler " + id]));
 
@@ -230,9 +230,17 @@ function init() {
   const dialogs = new Map();
   const observedDialogs = new WeakSet();
   let showNumbers = false;
+  let noticeSeconds = 3;
   let picker;
   try { showNumbers = localStorage.getItem(SCREEN_NUMBER_KEY) === "true"; }
   catch { /* Numbering defaults to off when browser storage is unavailable. */ }
+  try {
+    const storedSeconds = Number(localStorage.getItem(NOTICE_DURATION_KEY));
+    if (validNoticeSeconds(storedSeconds)) noticeSeconds = storedSeconds;
+  } catch { /* The default remains available without local storage. */ }
+  function validNoticeSeconds(value) {
+    return Number.isInteger(value) && value >= 3 && value <= 10;
+  }
   const roundInUse = () => game.correction?.draft || game.current;
   const roundNumber = () => (game.correction?.index ?? game.rounds.length) + 1;
   const number = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -522,7 +530,8 @@ function init() {
     $("#play-actions").innerHTML = button("Roem corrigeren", "edit-roem")
       + '<div class="play-action-grid"><div>' + eventControls + button("Gift wijzigen", "edit-gift") + '</div>'
       + button(round.event ? "Score controleren" : "Puntentelling", round.event ? "review" : "open-keypad", "yellow")
-      + '</div><div class="secondary-actions">' + button("Tussenstand", "stand") + button("Namen wijzigen", "edit-names")
+      + '</div><div class="secondary-actions play-navigation">' + button("Tussenstand", "stand")
+      + button("Namen wijzigen", "edit-names") + button("Naar start", "go-home")
       + (game.correction ? button("Correctie annuleren", "cancel-edit") : "")
       + '</div>';
     syncView();
@@ -628,10 +637,11 @@ function init() {
     const noticeView = {roem: "roem", pit: "pit", warning: "renounce"}[effect] || "stand";
     showDialog("#table-notice", noticeView);
     clearTimeout(noticeTimer);
+    if (!playersOnly) return;
     noticeTimer = setTimeout(() => {
       if (notice.open) notice.close();
       afterClose?.();
-    }, NOTICE_DURATION);
+    }, noticeSeconds * 1000);
   }
 
   function addRoem(team, amount) {
@@ -745,7 +755,8 @@ function init() {
     const heading = '<h2>Tussenstand</h2><p>Na ' + done + (fixed ? " van " + game.duration : "") + ' giftjes</p>';
     const details = standDetails();
     const control = heading + scoreCards(scores, details, "large-scores") + '<p>' + lead + '</p>'
-      + (fixed ? '<p>Nog ' + Math.max(game.duration - done, 0) + ' giftjes te spelen.</p>' : "");
+      + (fixed ? '<p>Nog ' + Math.max(game.duration - done, 0) + ' giftjes te spelen.</p>' : "")
+      + button("Terug", "close-stand");
     showNotice(control, "", {mirrorContent: heading + scoreCards(scores, details, "large-scores stand-mirror-scores")});
   }
 
@@ -773,7 +784,8 @@ function init() {
         const roem = awardedRoemTotals([round]);
         const entries = round.roem || [];
         const notation = ({amount}) => ROEM_NOTATION[amount] || number(amount);
-        const attributes = history ? "" : ' data-round-index="' + index + '" tabindex="0" aria-label="Gift ' + gift + ' corrigeren"';
+        const giftLabel = history ? gift : '<button type="button" class="sheet-correct" data-round-index="' + index
+          + '" aria-label="Gift ' + gift + ' corrigeren">' + gift + ' <span aria-hidden="true">✎</span></button>';
         const cells = round.scores.map((score, team) => {
           const bonus = type === "pit" && team === receivingTeam ? 100 : 0;
           const points = score - roem[team] - bonus;
@@ -792,7 +804,7 @@ function init() {
             + '</td><td title="' + number(sheetRoem) + ' toegekend in de roemkolom">'
             + (marks.length ? marks.join(" ") : '–') + '</td>';
         }).join("");
-        rows += '<tr' + attributes + '><th scope="row">' + gift + '</th>' + cells + '</tr>';
+        rows += '<tr><th scope="row">' + giftLabel + '</th>' + cells + '</tr>';
         if (history) {
           const suit = SUITS.includes(round.suit) ? suitCard(round.suit) : "";
           const label = round.legacyNote ? escape(round.legacyNote) : (result && result.type !== "normal" ? outcomeLabel(round, result) : "");
@@ -827,7 +839,6 @@ function init() {
     } else {
       $("#score-hint").hidden = !confirmed.length;
       $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
-      for (const row of $$("[data-round-index]")) bindCorrectionRow(row);
     }
   }
 
@@ -852,25 +863,6 @@ function init() {
       link.focus();
     }
     status.hidden = false;
-  }
-
-  function bindCorrectionRow(row) {
-    let timer;
-    let origin;
-    const cancel = () => clearTimeout(timer);
-    const open = () => openCorrection(Number(row.dataset.roundIndex));
-    row.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
-      origin = [event.clientX, event.clientY];
-      timer = setTimeout(open, NOTICE_DURATION);
-    });
-    row.addEventListener("pointermove", event => {
-      if (origin && Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) > 12) cancel();
-    });
-    for (const event of ["pointerup", "pointerleave", "pointercancel", "contextmenu"]) {
-      row.addEventListener(event, e => { if (event === "contextmenu") e.preventDefault(); else cancel(); });
-    }
-    row.addEventListener("keydown", event => { if (event.key === "Enter") open(); });
   }
 
   function openCorrection(index) {
@@ -961,15 +953,16 @@ function init() {
     "choose-duration": () => chooseOption("duration-options", "Spelduur", $("#round-count"), renderSetup),
     "choose-dealer": () => chooseOption("dealer-options", "Deler", $("#dealer-select"), setDealer),
     "continue-game": resume,
+    "go-home": () => show("home"),
     "setup-back": leaveSetup,
     "save-setup": saveSetup,
     "leave-deal": () => {
-      if (game.correction) return cancelCorrection();
       const round = roundInUse();
       if (round?.returnToPlay && round.suit && round.going) {
         delete round.returnToPlay;
         setStage("play");
       }
+      else if (game.correction) cancelCorrection();
       else show("home");
     },
     "start-round": () => {
@@ -979,6 +972,7 @@ function init() {
       setStage("play");
     },
     "stand": showStand,
+    "close-stand": () => $("#table-notice").close(),
     "edit-names": () => { namesBack = screen; show("setup"); },
     "edit-gift": () => { roundInUse().returnToPlay = true; setStage("deal"); },
     "edit-roem": editRoem,
@@ -1001,6 +995,7 @@ function init() {
     "show-help": () => message("help", "HELP", '<p class="help-placeholder">Under<br>Construction</p>'),
     "show-info": () => {
       $("#screen-number-setting").checked = showNumbers;
+      $("#notice-duration").value = String(noticeSeconds);
       $("#info-version").textContent = $('meta[name="app-version"]').content;
       $("#demo-action").textContent = demoActive ? "Testboompje verlaten" : "Start testboompje bij gift 15";
       showDialog("#info-dialog", "info");
@@ -1018,6 +1013,7 @@ function init() {
       picker.apply(picker.select.value);
     }
     else if (d.edit) editName(d.edit);
+    else if (d.roundIndex !== undefined) openCorrection(Number(d.roundIndex));
     else if (d.suit) { draft().suit = d.suit; save(); updateDealSelection(); }
     else if (d.goingPlayer) { draft().going = d.goingPlayer; save(); updateDealSelection(); }
     else if (d.pointsTeam !== undefined) openKeypad(Number(d.pointsTeam));
@@ -1041,6 +1037,13 @@ function init() {
     catch { showStorageWarning(); }
     syncView();
   });
+  $("#notice-duration").addEventListener("change", event => {
+    const value = Number(event.target.value);
+    if (!validNoticeSeconds(value)) return;
+    noticeSeconds = value;
+    try { localStorage.setItem(NOTICE_DURATION_KEY, String(value)); }
+    catch { showStorageWarning(); }
+  });
   $("#save-special").addEventListener("click", event => {
     const seat = event.target.dataset.seat;
     if (!SEATS.includes(seat)) return;
@@ -1051,7 +1054,9 @@ function init() {
     event.preventDefault();
     saveName();
   });
-  $("#table-notice").addEventListener("cancel", event => event.preventDefault());
+  $("#table-notice").addEventListener("cancel", event => {
+    if (event.target.dataset.layout === "players") event.preventDefault();
+  });
   $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });
   document.addEventListener("visibilitychange", syncWakeLock);
   $("#round-count").value = "16";

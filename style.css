@@ -39,6 +39,8 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .player-team.team-1 button { background: #144560; }
 .secondary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-block: 6px; }
 .secondary-actions .btn { flex: 1 1 43%; min-height: 34px; padding: 5px 8px; font-size: .875rem; }
+.play-navigation .btn { flex-basis: 30%; }
+.play-navigation [data-action="cancel-edit"] { flex-basis: 100%; }
 .secondary-actions [hidden] { display: none; }
 
 .duo-screen.active {
@@ -117,6 +119,14 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   padding-inline: max(clamp(10px, 4vw, 24px), env(safe-area-inset-left), env(safe-area-inset-right));
 }
 .table-notice > #notice-control[hidden], #view-chrome [hidden] { display: none; }
+.table-notice[data-layout="duo"] > #notice-control {
+  min-height: 0; overflow-y: auto; align-content: safe center;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+.table-notice[data-layout="duo"]:has(#view-number:not([hidden])) > #notice-control {
+  padding-bottom: calc(38px + env(safe-area-inset-bottom));
+}
+.table-notice [data-action="close-stand"] { min-height: 38px; padding-block: 6px; }
 .table-notice[data-layout="players"] .notice-title {
   min-width: 0; max-width: 100%; margin: 0;
   font-size: clamp(2.25rem, min(25vw, 22dvh), 14rem);
@@ -287,6 +297,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 #info-button { margin-left: auto; }
 .screen-number-setting { display: flex; align-items: center; gap: 9px; font-weight: 750; cursor: pointer; }
+.notice-duration-setting { display: grid; gap: 6px; font-weight: 750; }
+.notice-duration-setting select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px;
+  background: var(--panel); color: var(--white);
+}
 .home-actions #continue-game[hidden] { display: block; visibility: hidden; }
 .demo-status { margin: 10px 0; text-align: center; color: var(--gold); }
 @media (pointer: coarse) {
@@ -331,6 +346,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .score-sheet tbody td:nth-child(4), .score-sheet tfoot td:last-child { border-inline-start: 1px solid var(--line); }
 .score-sheet tbody .sheet-checkpoint { background: #1b5146; font-weight: 800; }
 .score-sheet .sheet-empty { color: var(--muted); }
+.score-sheet .sheet-correct {
+  width: 100%; min-height: 35px; border: 1px solid var(--line); border-radius: 6px;
+  background: #19453c; font-weight: 800;
+}
+.overview-navigation { margin-top: auto; }
 .score-sheet .sheet-going { box-shadow: inset 0 0 0 1px var(--yellow); }
 .sheet-pit { color: var(--gold); }
 .sheet-roem-transferred { display: inline-block; position: relative; text-decoration: none; }
@@ -480,7 +500,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   #screen-deal #start-round, #screen-setup #save-setup { min-height: 42px; padding-block: 7px; }
   #screen-play { gap: 3px; }
   .app-shell.show-view-number #screen-play.active { padding-bottom: calc(33px + env(safe-area-inset-bottom)); }
-  #screen-play .control-view { padding: 5px 7px; }
+  #screen-play .control-view { padding: 3px 7px; }
   #screen-play .play-roles { padding: 3px 4px; gap: 3px; }
   #screen-play .play-roles strong, #screen-play .play-roles .round-status { font-size: .78rem; }
   #screen-play .play-roles small { font-size: .7rem; }
