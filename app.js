@@ -590,13 +590,17 @@ function init() {
   }
 
   function updateKeypadValues() {
-    const cards = cardTotals(keypadPoints());
-    const roem = roemTotals(roundInUse().roem);
+    const round = roundInUse();
+    const points = keypadPoints();
+    const cards = cardTotals(points);
+    const result = cards && calculateRound({...round, points});
+    const roem = roemTotals(round.roem);
     for (const team of [0, 1]) {
       $('#points-body [data-points-team="' + team + '"] strong').textContent =
         team === keypad.team ? (keypad.value || "–") : (cards?.[team] ?? "–");
       $("#points-body .keypad-totals ." + (team === 0 ? "us" : "them") + " output").textContent =
-        cards ? number(cards[team] + roem[team]) : "–";
+        result?.type === "wet" ? (team === result.subject ? "NAT" : number(result.scores[team]))
+          : cards ? number(cards[team] + roem[team]) : "–";
     }
   }
 
