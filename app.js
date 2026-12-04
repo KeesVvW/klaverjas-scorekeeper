@@ -150,6 +150,7 @@ function confirmRound(game) {
   if (round?.stage !== "review") return false;
   const result = calculateRound(round);
   if (!result) return false;
+  const wasFinished = isGameFinished(game);
 
   const confirmed = {...round, stage: "confirmed", scores: result.scores, resultType: result.type};
   delete confirmed.legacyNote;
@@ -163,6 +164,8 @@ function confirmRound(game) {
     game.dealer = nextDealer(round.dealer);
     game.current = null;
   }
+  if (!isGameFinished(game)) delete game.finishedAt;
+  else if (!wasFinished) game.finishedAt = new Date().toISOString();
   return true;
 }
 
@@ -846,7 +849,56 @@ function init() {
     } else {
       $("#score-hint").hidden = !confirmed.length;
       $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
+      renderMatchResult();
     }
+  }
+
+  function matchResultRows() {
+    const scores = totals(game.rounds);
+    const seats = scores[1] > scores[0] ? ["A", "B", "1", "2"] : SEATS;
+    return seats.map(seat => {
+      const team = teamOf(seat);
+      return {player: game.players[seat], team: game.teams[team], score: number(scores[team])};
+    });
+  }
+
+  function renderMatchResult() {
+    const section = $("#match-result");
+    section.hidden = !isGameFinished(game);
+    if (section.hidden) return;
+
+    $("#match-players").innerHTML = matchResultRows().map(({player, team, score}) => {
+      return "<tr><td>" + escape(player) + "</td><td>" + escape(team) + "</td><td>" + score + "</td></tr>";
+    }).join("");
+    const date = new Date(game.finishedAt);
+    $("#match-finished-at").textContent = Number.isFinite(date.getTime())
+      ? new Intl.DateTimeFormat("nl-NL", {dateStyle: "long", timeStyle: "short"}).format(date)
+      : "Speeldatum en -tijd onbekend";
+    $("#match-share-status").hidden = true;
+  }
+
+  async function shareMatchResult() {
+    if (screen !== "overview" || !isGameFinished(game)) return;
+    const status = $("#match-share-status");
+    const lines = matchResultRows().map(({player, team, score}) => player + " – " + team + " – " + score);
+    const title = "Wedstrijduitslag Klaverjas";
+    const text = [title, ...lines, $("#match-finished-at").textContent].join("\n");
+    status.hidden = true;
+    try {
+      if (navigator.share) {
+        await navigator.share({title, text});
+        return;
+      }
+    } catch (error) {
+      if (error.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Uitslag gekopieerd. Plak die bijvoorbeeld in WhatsApp.";
+    } catch {
+      status.textContent = "Maak een schermafbeelding of gebruik Afdrukken / PDF.";
+    }
+    status.hidden = false;
   }
 
   async function shareApp() {
@@ -897,8 +949,10 @@ function init() {
       $("#final-total" + team).textContent = number(sum[team]);
       $("#final-roem" + team).textContent = "(" + number(roem[team]) + ")";
     }
-    $("#winner-ribbon").textContent = sum[0] === sum[1]
-      ? "Gelijke eindstand" : game.teams[sum[0] > sum[1] ? 0 : 1] + " wint dit boompje!";
+    const difference = Math.abs(sum[0] - sum[1]);
+    $("#winner-ribbon").textContent = difference === 0 ? "Gelijke eindstand"
+      : game.teams[sum[0] > sum[1] ? 0 : 1] + " wint met " + number(difference)
+        + (difference === 1 ? " punt verschil" : " punten verschil");
   }
 
   function editName(target) {
@@ -996,6 +1050,8 @@ function init() {
     "show-history": () => show("history"),
     "history-back": () => show("overview"),
     "share-app": shareApp,
+    "share-match-result": shareMatchResult,
+    "print-match-result": () => { if (screen === "overview" && isGameFinished(game)) window.print(); },
     "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
     "overview-next": resume,
     "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
