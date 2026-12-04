@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V2.8 -->
+<!-- Klaverjas Scorekeeper V2.9 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V2.8">
-  <title>Klaverjas Scorekeeper V2.8</title>
-  <link rel="stylesheet" href="style.css?v=2.8">
+  <meta name="app-version" content="V2.9">
+  <title>Klaverjas Scorekeeper V2.9</title>
+  <link rel="stylesheet" href="style.css?v=2.9">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,7 +25,7 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V2.8</span></button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V2.9</span></button>
         <button id="continue-game" class="btn btn-dark btn-large" data-action="continue-game" hidden>Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
@@ -153,17 +153,25 @@
   <dialog id="message-dialog" class="modal"><form method="dialog"><h2 id="message-title">Informatie</h2><div id="message-body" class="message-body"></div><button value="default" class="btn btn-primary full">Sluiten</button></form></dialog>
   <dialog id="info-dialog" class="modal" aria-labelledby="info-title">
     <form method="dialog">
-      <h2 id="info-title">Klaverjas Scorekeeper</h2>
-      <p>Praktijktest <span id="info-version">V2.8</span>. Spelgegevens worden lokaal bewaard.</p>
-      <label class="screen-number-setting"><input id="screen-number-setting" type="checkbox" role="switch"> Toon schermnummers</label>
-      <label class="notice-duration-setting" for="notice-duration">Duur van Roem, PIT en Verzaakt
-        <select id="notice-duration">
-          <option value="3">3 seconden</option><option value="4">4 seconden</option>
-          <option value="5">5 seconden</option><option value="6">6 seconden</option>
-          <option value="7">7 seconden</option><option value="8">8 seconden</option>
-          <option value="9">9 seconden</option><option value="10">10 seconden</option>
-        </select>
-      </label>
+      <header class="info-heading">
+        <div><h2 id="info-title">Instellingen</h2><p>Klaverjas Scorekeeper</p></div>
+        <span id="info-version">V2.9</span>
+      </header>
+      <div class="info-settings">
+        <label class="info-setting screen-number-setting">
+          <span>Toon schermnummers</span><input id="screen-number-setting" type="checkbox" role="switch">
+        </label>
+        <label class="info-setting notice-duration-setting" for="notice-duration">
+          <span>Duur van Roem, PIT en Verzaakt</span>
+          <select id="notice-duration">
+            <option value="3">3 seconden</option><option value="4">4 seconden</option>
+            <option value="5">5 seconden</option><option value="6">6 seconden</option>
+            <option value="7">7 seconden</option><option value="8">8 seconden</option>
+            <option value="9">9 seconden</option><option value="10">10 seconden</option>
+          </select>
+        </label>
+      </div>
+      <p class="info-storage">Spelgegevens blijven op dit apparaat.</p>
       <button id="demo-action" type="button" class="btn btn-dark full" data-action="toggle-demo">Start testboompje bij gift 15</button>
       <button class="btn btn-primary full">Sluiten</button>
     </form>
@@ -195,7 +203,7 @@
   <div id="view-chrome">
     <output id="view-number" hidden></output>
   </div>
-  <script src="schermregister.js?v=2.8"></script>
-  <script src="app.js?v=2.8"></script>
+  <script src="schermregister.js?v=2.9"></script>
+  <script src="app.js?v=2.9"></script>
 </body>
 </html>

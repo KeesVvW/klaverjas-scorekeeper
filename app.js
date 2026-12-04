@@ -468,9 +468,11 @@ function init() {
 
   function goingInfo(round) {
     const player = escape(game.players[round.going]);
-    const team = teamName(teamOf(round.going));
+    const goingTeam = teamOf(round.going);
+    const team = teamName(goingTeam);
     const lead = escape(game.players[nextDealer(round.dealer)]);
-    return '<div class="play-roles"><div class="going-highlight"><strong>' + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
+    return '<div class="play-roles"><div class="going-highlight going-team-' + goingTeam + '"><strong>'
+      + player + ' <span>' + team + '</span></strong><small>Gaat</small></div>'
       + '<p class="round-status">' + giftLabel() + '</p><div><strong>' + lead + '</strong><small>Komt uit</small></div></div>';
   }
 
@@ -531,7 +533,7 @@ function init() {
       + '<div class="play-action-grid"><div>' + eventControls + button("Gift wijzigen", "edit-gift") + '</div>'
       + button(round.event ? "Score controleren" : "Puntentelling", round.event ? "review" : "open-keypad", "yellow")
       + '</div><div class="secondary-actions play-navigation">' + button("Tussenstand", "stand")
-      + button("Namen wijzigen", "edit-names") + button("Naar start", "go-home")
+      + (game.correction ? button("Namen wijzigen", "edit-names") : "") + button("Naar start", "go-home")
       + (game.correction ? button("Correctie annuleren", "cancel-edit") : "")
       + '</div>';
     syncView();

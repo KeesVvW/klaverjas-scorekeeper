@@ -10,7 +10,7 @@ const SCREEN_REGISTER = Object.freeze([
   { number: "005", key: "review", name: "Score akkoord?", route: "Puntentelling → Gereed, of automatisch na de PIT- of Verzaakt-melding", status: "in gebruik", step: "06" },
   { number: "006", key: "overview", name: "Puntenoverzicht", route: "Start of einduitslag → Puntenoverzicht", status: "in gebruik" },
   { number: "007", key: "final", name: "Einduitslag", route: "Laatste gift of puntendoel → JA", status: "in gebruik" },
-  { number: "008", key: "names", name: "Namen wijzigen", route: "Delen of spelen → Namen wijzigen", status: "in gebruik" },
+  { number: "008", key: "names", name: "Namen wijzigen", route: "Delen, Gift wijzigen of Correctiescherm → Namen wijzigen", status: "in gebruik" },
   { number: "009", key: "deal-edit", name: "Delen corrigeren", route: "Spelen of oude gift corrigeren → Gift wijzigen", status: "in gebruik" },
   { number: "010", key: "play-edit", name: "Opgeslagen gift corrigeren", route: "Puntenoverzicht → giftnummer met potlood", status: "in gebruik" },
   { number: "011", key: "keypad", name: "Kaartpunten invoeren", route: "Spelen of corrigeren → Puntentelling", status: "in gebruik", step: "05" },
