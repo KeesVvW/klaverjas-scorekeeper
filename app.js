@@ -334,8 +334,8 @@ function init() {
     const entries = readArchive();
     const index = entries.findIndex(entry => entry.archiveId === state.archiveId);
     if (completed) {
-      const {archiveId, duration, players, teams, rounds, finishedAt} = state;
-      const entry = {archiveId, duration, players, teams, rounds, finishedAt, isTest};
+      const {archiveId, duration, players, teams, rounds, startedAt, finishedAt} = state;
+      const entry = {archiveId, duration, players, teams, rounds, startedAt, finishedAt, isTest};
       if (index === -1) entries.unshift(entry);
       else entries[index] = entry;
     } else if (index !== -1) {
@@ -360,7 +360,7 @@ function init() {
       return '<li><button type="button" class="btn btn-dark" data-archive-index="' + index + '">'
         + (entry.isTest ? '<span class="archive-test-label">Testboompje</span>' : "") + "<strong>"
         + scores.join(" · ") + "</strong><span>" + names + "</span><small>"
-        + escape(finishDate(entry)) + "</small></button></li>";
+        + escape(gameDateLabel(entry)) + "</small></button></li>";
     }).join("");
     show("archive");
   }
@@ -458,6 +458,7 @@ function init() {
     } else {
       demoActive = true;
       game = newDemoGame();
+      game.startedAt = new Date().toISOString();
       save();
       show("deal");
     }
@@ -477,6 +478,7 @@ function init() {
     setupDraft = null;
     game.duration = duration;
     game.started = true;
+    game.startedAt = new Date().toISOString();
     save();
     show("deal");
   }
@@ -933,11 +935,14 @@ function init() {
     });
   }
 
-  function finishDate(source) {
-    const date = new Date(source.finishedAt);
-    return Number.isFinite(date.getTime())
-      ? new Intl.DateTimeFormat("nl-NL", {dateStyle: "long", timeStyle: "short"}).format(date)
-      : "Speeldatum en -tijd onbekend";
+  function gameDateLabel(source) {
+    const start = Date.parse(source.startedAt);
+    const end = Date.parse(source.finishedAt);
+    const hasStart = Number.isFinite(start);
+    const time = hasStart ? start : end;
+    if (!Number.isFinite(time)) return "Speeldatum en -tijd onbekend";
+    const date = new Intl.DateTimeFormat("nl-NL", {dateStyle: "long", timeStyle: "short"}).format(time);
+    return (hasStart ? "Aanvang Boompje: " : "Einde Boompje: ") + date;
   }
 
   function renderMatchResult(source) {
@@ -949,7 +954,7 @@ function init() {
     $("#match-players").innerHTML = matchResultRows(source).map(({player, team, score}) => {
       return "<tr><td>" + escape(player) + "</td><td>" + escape(team) + "</td><td>" + score + "</td></tr>";
     }).join("");
-    $("#match-finished-at").textContent = finishDate(source);
+    $("#match-game-time").textContent = gameDateLabel(source);
     $("#match-share-status").hidden = true;
   }
 
@@ -988,7 +993,7 @@ function init() {
     const title = (complete ? "Compleet overzicht Klaverjas" : "Wedstrijduitslag Klaverjas")
       + (isTestResult(source) ? " (testboompje)" : "");
     const rows = [["Naam", "Team", "Punten"], ...matchResultRows(source).map(({player, team, score}) => [player, team, score])];
-    const lines = [title, alignedTable(rows, [2]), finishDate(source)];
+    const lines = [title, alignedTable(rows, [2]), gameDateLabel(source)];
     if (complete) lines.push(
       alignedTable(overviewExportRows, [1, 3], source.teams),
       "Ptn = kaartpunten · ⁄ = overgedragen roem",
@@ -1036,7 +1041,7 @@ function init() {
         await Promise.all(links.map(({image}) => image.decode()));
       }
       const report = makeKlaverjasPdf({
-        title: $("#match-result-title").textContent, date: finishDate(source), players: matchResultRows(source),
+        title: $("#match-result-title").textContent, date: gameDateLabel(source), players: matchResultRows(source),
         teams: source.teams, scoreRows: complete ? overviewExportRows : [],
         legend: "I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Pitbonus: VV. / = overgedragen roem.",
         links
