@@ -1263,7 +1263,11 @@ function init() {
       + '<div><dt>Roem en punten invoeren</dt><dd>Tik bij het juiste team op de roem of op PIT. Kies na de gift Puntentelling en vul voor één team de kaartpunten in. Controleer de uitslag en tik op JA om de gift te boeken.</dd></div>'
       + '<div><dt>Een gift corrigeren</dt><dd>Tik in het puntenoverzicht op het potlood bij de gift. Pas de invoer aan en bevestig de nieuwe uitslag met JA.</dd></div>'
       + '<div><dt>De uitslag delen of terugvinden</dt><dd>Kies bij de einduitslag Puntenoverzicht / Deel Uitslag. Deel de uitslag of sla een PDF op. Afgeronde boompjes vind je via i → Opgeslagen boompjes.</dd></div>'
-      + '</dl><p class="help-storage">Als je de websitegegevens wist, verdwijnt ook het lokale archief.</p>'),
+      + '</dl><p class="help-storage">Als je de websitegegevens wist, verdwijnt ook het lokale archief.</p>'
+      + '<div class="help-install"><h3>Op je beginscherm zetten</h3><dl class="help-steps">'
+      + '<div><dt>iPhone · Safari</dt><dd>Open de scorekeeper in Safari. Open het deelmenu, kies Zet op beginscherm, schakel Open als webapp in en tik op Voeg toe.</dd></div>'
+      + '<div><dt>Android · Chrome</dt><dd>Open de scorekeeper in Chrome. Tik op ⋮, kies Installeren en snelkoppeling maken en daarna Snelkoppeling maken of Installeren, afhankelijk van wat Chrome toont.</dd></div>'
+      + '</dl></div>'),
     "show-info": () => {
       $("#screen-number-setting").checked = showNumbers;
       $("#notice-duration").value = String(noticeSeconds);

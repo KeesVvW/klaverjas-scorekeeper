@@ -545,6 +545,8 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .help-steps dt { color: var(--gold); font-weight: 750; }
 .help-steps dd { margin: 3px 0 0; font-size: .9rem; line-height: 1.4; }
 #message-dialog .help-storage { margin-top: 12px; color: var(--muted); font-size: .82rem; text-align: left; }
+.help-install { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.help-install h3 { margin: 0 0 8px; font-size: 1rem; }
 .play-roles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; background: #0c3b2f; border-radius: 12px; padding: 7px; }
 .play-roles > div:last-child { text-align: right; }
 .play-roles strong, .play-roles small { display: block; overflow-wrap: anywhere; }
