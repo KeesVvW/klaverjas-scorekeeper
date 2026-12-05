@@ -312,10 +312,8 @@ function init() {
 
   function save() {
     if (!demoActive) regularGame = game;
-    try {
-      if (demoActive) localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(game));
-      else saveRegularGame();
-    } catch { showStorageWarning(); }
+    try { saveGameState(game, demoActive); }
+    catch { showStorageWarning(); }
   }
 
   function readArchive() {
@@ -325,19 +323,19 @@ function init() {
     return saved;
   }
 
-  function saveRegularGame() {
-    const completed = isGameFinished(regularGame);
+  function saveGameState(state, isTest = false) {
+    const completed = isGameFinished(state);
     if (completed) {
-      regularGame.archiveId ||= globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random();
+      state.archiveId ||= globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random();
     }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(regularGame));
-    if (!regularGame.archiveId || regularGame.correction) return;
+    localStorage.setItem(isTest ? DEMO_STORAGE_KEY : STORAGE_KEY, JSON.stringify(state));
+    if (!state.archiveId || state.correction) return;
 
     const entries = readArchive();
-    const index = entries.findIndex(entry => entry.archiveId === regularGame.archiveId);
+    const index = entries.findIndex(entry => entry.archiveId === state.archiveId);
     if (completed) {
-      const {archiveId, duration, players, teams, rounds, finishedAt} = regularGame;
-      const entry = {archiveId, duration, players, teams, rounds, finishedAt};
+      const {archiveId, duration, players, teams, rounds, finishedAt} = state;
+      const entry = {archiveId, duration, players, teams, rounds, finishedAt, isTest};
       if (index === -1) entries.unshift(entry);
       else entries[index] = entry;
     } else if (index !== -1) {
@@ -359,7 +357,8 @@ function init() {
     $("#archive-list").innerHTML = archiveEntries.map((entry, index) => {
       const names = SEATS.map(seat => escape(entry.players[seat])).join(" · ");
       const scores = totals(entry.rounds).map((score, team) => escape(entry.teams[team]) + " " + number(score));
-      return '<li><button type="button" class="btn btn-dark" data-archive-index="' + index + '"><strong>'
+      return '<li><button type="button" class="btn btn-dark" data-archive-index="' + index + '">'
+        + (entry.isTest ? '<span class="archive-test-label">Testboompje</span>' : "") + "<strong>"
         + scores.join(" · ") + "</strong><span>" + names + "</span><small>"
         + escape(finishDate(entry)) + "</small></button></li>";
     }).join("");
@@ -436,7 +435,7 @@ function init() {
     }
     if (!demoActive && isGameFinished(game)) {
       let saved = true;
-      try { saveRegularGame(); }
+      try { saveGameState(regularGame); }
       catch { saved = false; }
       $("#finished-confirm-text").textContent = saved
         ? "De uitslag staat bij Opgeslagen boompjes. Heb je die ook gedeeld of bewaard voor de wedstrijdleider?"
@@ -946,11 +945,16 @@ function init() {
     section.hidden = !isGameFinished(source);
     if (section.hidden) return;
 
+    $("#match-result-title").textContent = isTestResult(source) ? "Wedstrijduitslag (testboompje)" : "Wedstrijduitslag";
     $("#match-players").innerHTML = matchResultRows(source).map(({player, team, score}) => {
       return "<tr><td>" + escape(player) + "</td><td>" + escape(team) + "</td><td>" + score + "</td></tr>";
     }).join("");
     $("#match-finished-at").textContent = finishDate(source);
     $("#match-share-status").hidden = true;
+  }
+
+  function isTestResult(source) {
+    return archivedGame ? Boolean(source.isTest) : demoActive;
   }
 
   function alignedTable(rows, rightAligned, teamHeadings) {
@@ -981,7 +985,8 @@ function init() {
     const source = archivedGame || game;
     if (screen !== "overview" || !isGameFinished(source)) return;
     const status = $(complete ? "#complete-share-status" : "#match-share-status");
-    const title = complete ? "Compleet overzicht Klaverjas" : "Wedstrijduitslag Klaverjas";
+    const title = (complete ? "Compleet overzicht Klaverjas" : "Wedstrijduitslag Klaverjas")
+      + (isTestResult(source) ? " (testboompje)" : "");
     const rows = [["Naam", "Team", "Punten"], ...matchResultRows(source).map(({player, team, score}) => [player, team, score])];
     const lines = [title, alignedTable(rows, [2]), finishDate(source)];
     if (complete) lines.push(
@@ -1270,9 +1275,10 @@ function init() {
   $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });
   document.addEventListener("visibilitychange", syncWakeLock);
   $("#round-count").value = "16";
-  if (isGameFinished(regularGame) && !regularGame.correction) {
-    try { saveRegularGame(); }
-    catch { if (!demoActive) showStorageWarning(); }
+  for (const [state, isTest] of [[regularGame, false], [savedDemo, true]]) {
+    if (!state || !isGameFinished(state) || state.correction) continue;
+    try { saveGameState(state, isTest); }
+    catch { if (state === game) showStorageWarning(); }
   }
   show("home");
 }
