@@ -224,6 +224,7 @@ function init() {
   let archivedGame = null;
   let archiveEntries = [];
   let archiveUnavailable = false;
+  let overviewExportRows = [];
   let screen = "home";
   let overviewBack = "home";
   let namesBack = null;
@@ -844,6 +845,7 @@ function init() {
       + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(source.players[seat])).join("<br>")
       + '</small></th>').join("");
     const sums = [0, 1].map(() => ({points: 0, roem: 0}));
+    const exportRows = [["Gift", "Ptn 1", "Roem 1", "Ptn 2", "Roem 2"]];
     let rows = "";
     for (let index = 0; index < roundCount; index++) {
       const round = confirmed[index];
@@ -860,6 +862,7 @@ function init() {
         const notation = ({amount}) => ROEM_NOTATION[amount] || number(amount);
         const giftLabel = archivedGame ? gift : '<button type="button" class="sheet-correct" data-round-index="' + index
           + '" aria-label="Gift ' + gift + ' corrigeren">' + gift + ' <span aria-hidden="true">✎</span></button>';
+        const exportRow = [number(gift)];
         const cells = round.scores.map((score, team) => {
           const bonus = type === "pit" && team === receivingTeam ? 100 : 0;
           const points = score - roem[team] - bonus;
@@ -874,14 +877,19 @@ function init() {
           marks.push(...moved.map(entry => '<s class="sheet-roem-transferred" title="' + number(entry.amount)
             + ' roem overgedragen">' + notation(entry) + '</s><span class="visually-hidden"> (overgedragen)</span>'));
           const pointLabel = type === "wet" && team !== receivingTeam ? "NAT" : number(points);
+          const exportMarks = [...(bonus ? ["Pit", ROEM_NOTATION[bonus]] : []), ...credited.map(notation),
+            ...moved.map(entry => "⁄" + notation(entry))];
+          exportRow.push(pointLabel, exportMarks.join(" ") || "–");
           return '<td' + (team === goingTeam ? ' class="sheet-going"><span class="visually-hidden">Gegaan: </span>' : '>') + pointLabel
             + '</td><td title="' + number(sheetRoem) + ' toegekend in de roemkolom">'
             + (marks.length ? marks.join(" ") : '–') + '</td>';
         }).join("");
+        exportRows.push(exportRow);
         rows += '<tr><th scope="row">' + giftLabel + '</th>' + cells + '</tr>';
       }
       if (gift % 4 === 0) {
         const complete = gift <= confirmed.length;
+        if (complete) exportRows.push(["=" + number(gift * 162), ...sums.flatMap(({points, roem}) => [number(points), number(roem)])]);
         rows += '<tr class="sheet-checkpoint"><th scope="row"><small>Controle</small>' + number(gift * 162) + '</th>'
           + sums.map(({points, roem}) => complete
             ? '<td>' + number(points) + '</td><td>' + number(roem) + '</td>'
@@ -892,14 +900,17 @@ function init() {
     const summaryRow = (label, values) => '<tr><th scope="row">' + label + '</th>'
       + values.map(value => '<td colspan="2">' + number(value) + '</td>').join("") + '</tr>';
     const total = totals(confirmed);
-    const footer = summaryRow("Kaartpunten", sums.map(team => team.points))
-      + summaryRow("Roem", sums.map(team => team.roem))
-      + summaryRow("Totaal", total);
-    $("#score-sheet").innerHTML = '<div class="sheet-wrap"><table class="score-sheet">'
+    const summaries = [["Punten", sums.map(team => team.points)], ["Roem", sums.map(team => team.roem)], ["Totaal", total]];
+    const footer = summaries.map(([label, values]) => summaryRow(label, values)).join("");
+    overviewExportRows = [...exportRows, ...summaries.map(([label, values]) => [label, number(values[0]), "", number(values[1]), ""])];
+    const printScale = Math.min(1, 31 / (roundCount + Math.floor(roundCount / 4)));
+    $("#score-sheet").innerHTML = '<div class="sheet-wrap" style="--sheet-print-scale:' + printScale + '"><table class="score-sheet">'
       + columns + '<thead><tr><th rowspan="2" scope="col">Gift</th>' + teamHeaders + '</tr>'
       + '<tr><th scope="col">Punten</th><th scope="col">Roem</th><th scope="col">Punten</th><th scope="col">Roem</th></tr></thead>'
       + '<tbody>' + (rows || '<tr><td colspan="5">Nog geen giften gespeeld.</td></tr>') + '</tbody><tfoot>' + footer + '</tfoot></table></div>';
     const finished = isGameFinished(source);
+    $("#complete-export").hidden = !finished;
+    $("#complete-share-status").hidden = true;
     $("#score-hint").hidden = Boolean(archivedGame) || !confirmed.length;
     $("#overview-new-game").hidden = Boolean(archivedGame) || demoActive || !finished;
     renderMatchResult(source);
@@ -933,19 +944,30 @@ function init() {
     $("#match-share-status").hidden = true;
   }
 
-  async function shareMatchResult() {
-    const source = archivedGame || game;
-    if (screen !== "overview" || !isGameFinished(source)) return;
-    const status = $("#match-share-status");
-    const title = "Wedstrijduitslag Klaverjas";
-    const rows = [["Naam", "Team", "Punten"], ...matchResultRows(source).map(({player, team, score}) => [player, team, score])];
+  function alignedTable(rows, rightAligned) {
     const cells = rows.map(row => row.map(value => value.normalize().replace(/\s+/gu, " ").replaceAll("```", "ˋˋˋ")));
     const widths = cells[0].map((_, column) => Math.max(...cells.map(row => [...row[column]].length)));
     const lines = cells.map(row => row.map((value, column) => {
       const padding = " ".repeat(widths[column] - [...value].length);
-      return column === 2 ? padding + value : value + padding;
-    }).join("  "));
-    const text = [title, "```" + lines.join("\n") + "```", $("#match-finished-at").textContent].join("\n");
+      return rightAligned.includes(column) ? padding + value : value + padding;
+    }).join("  ").trimEnd());
+    return "```" + lines.join("\n") + "```";
+  }
+
+  async function shareMatchResult(complete = false) {
+    const source = archivedGame || game;
+    if (screen !== "overview" || !isGameFinished(source)) return;
+    const status = $(complete ? "#complete-share-status" : "#match-share-status");
+    const title = complete ? "Compleet overzicht Klaverjas" : "Wedstrijduitslag Klaverjas";
+    const rows = [["Naam", "Team", "Punten"], ...matchResultRows(source).map(({player, team, score}) => [player, team, score])];
+    const lines = [title, alignedTable(rows, [2]), finishDate(source)];
+    if (complete) lines.push(
+      "Team 1 = " + source.teams[0] + " · Team 2 = " + source.teams[1],
+      alignedTable(overviewExportRows, [1, 3]),
+      "Ptn = kaartpunten · = controlegetal · ⁄ = overgedragen roem",
+      "Roem: I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Bij Pit telt VV als bonus."
+    );
+    const text = lines.join("\n");
     status.hidden = true;
     try {
       if (navigator.share) {
@@ -957,11 +979,17 @@ function init() {
     }
     try {
       await navigator.clipboard.writeText(text);
-      status.textContent = "Uitslag gekopieerd. Plak die bijvoorbeeld in WhatsApp.";
+      status.textContent = (complete ? "Overzicht" : "Uitslag") + " gekopieerd. Plak de tekst bijvoorbeeld in WhatsApp.";
     } catch {
       status.textContent = "Maak een schermafbeelding of gebruik Afdrukken / PDF.";
     }
     status.hidden = false;
+  }
+
+  function printMatchResult(complete = false) {
+    if (screen !== "overview" || !isGameFinished(archivedGame || game)) return;
+    $("#screen-overview").dataset.printMode = complete ? "complete" : "result";
+    window.print();
   }
 
   async function shareApp() {
@@ -1013,8 +1041,11 @@ function init() {
       $("#final-roem" + team).textContent = "(" + number(roem[team]) + ")";
     }
     const difference = Math.abs(sum[0] - sum[1]);
+    const winner = sum[0] > sum[1] ? 0 : 1;
+    const winnerName = game.teams[winner];
+    const verb = DEFAULT_TEAMS.includes(winnerName.toUpperCase()) ? " hebben gewonnen met " : " wint met ";
     $("#winner-ribbon").textContent = difference === 0 ? "Gelijke eindstand"
-      : game.teams[sum[0] > sum[1] ? 0 : 1] + " wint met " + number(difference)
+      : winnerName + verb + number(difference)
         + (difference === 1 ? " punt verschil" : " punten verschil");
   }
 
@@ -1115,7 +1146,9 @@ function init() {
     "archive-back": () => { show("home"); actions["show-info"](); },
     "share-app": shareApp,
     "share-match-result": shareMatchResult,
-    "print-match-result": () => { if (screen === "overview" && isGameFinished(archivedGame || game)) window.print(); },
+    "print-match-result": () => printMatchResult(),
+    "share-complete-overview": () => shareMatchResult(true),
+    "print-complete-overview": () => printMatchResult(true),
     "overview-back": () => {
       if (archivedGame) {
         archivedGame = null;
@@ -1196,6 +1229,7 @@ function init() {
   });
   $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });
   document.addEventListener("visibilitychange", syncWakeLock);
+  window.addEventListener("afterprint", () => { delete $("#screen-overview").dataset.printMode; });
   $("#round-count").value = "16";
   if (isGameFinished(regularGame) && !regularGame.correction) {
     try { saveRegularGame(); }

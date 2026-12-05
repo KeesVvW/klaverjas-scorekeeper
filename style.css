@@ -371,6 +371,8 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   .score-sheet tbody tr:not(.sheet-checkpoint) td:has(.sheet-pit) { font-size: 1.0625rem; }
 }
 .score-sheet tbody .sheet-checkpoint { background: #1b5146; font-weight: 800; }
+.score-sheet tbody .sheet-checkpoint th { font-size: .79rem; white-space: nowrap; }
+.score-sheet .sheet-checkpoint th small { font-size: .625rem; }
 .score-sheet .sheet-empty { color: var(--muted); }
 .score-sheet .sheet-correct {
   width: 100%; min-height: 35px; padding-inline: 1px;
@@ -412,6 +414,15 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .archive-list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
 .archive-list .btn { display: grid; width: 100%; gap: 4px; text-align: left; border-radius: 12px; overflow-wrap: anywhere; }
 .archive-list .btn :is(span, small) { color: var(--muted); font-weight: 500; }
+.archive-storage {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-inline-start: 2px solid var(--gold);
+  background: var(--panel);
+  color: var(--white);
+  font-size: .85rem;
+  line-height: 1.45;
+}
 #archive-status:empty { display: none; }
 .overview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 16px; }
 .overview-links a { color: var(--muted); line-height: 1.65; }
@@ -425,6 +436,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .match-result p { margin: 12px 0; }
 .match-result .btn { padding-inline: 8px; }
 @media print {
+  @page score-report { size: A4 portrait; margin: 12mm; }
   html:has(#screen-overview.active .match-result:not([hidden])),
   body:has(#screen-overview.active .match-result:not([hidden])),
   body:has(#screen-overview.active .match-result:not([hidden])) .app-shell {
@@ -444,13 +456,41 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   }
   body:has(#screen-overview.active .match-result:not([hidden])) #view-chrome,
   #screen-overview.active:has(.match-result:not([hidden])) > :not(.match-result),
+  #screen-overview.active #complete-export,
   #screen-overview.active .match-result-actions,
   #match-share-status { display: none; }
-  #screen-overview.active:has(.match-result:not([hidden])) { display: block; min-height: 0; padding: 0; }
+  #screen-overview.active:has(.match-result:not([hidden])) { display: block; min-height: 0; padding: 0; page: score-report; }
   .match-result { margin: 0; padding: 0; border: 0; break-inside: avoid; }
   .match-result thead { position: static; background: transparent; }
   .match-result :is(th, td) { border-bottom-color: #777; }
   .match-result tbody tr:nth-child(3) td { border-top-color: black; }
+  #screen-overview.active[data-print-mode="complete"] > :is(#score-sheet, #score-legend) { display: block; }
+  #screen-overview[data-print-mode="complete"] #match-result :is(th, td) { padding-block: 4px; }
+  #screen-overview[data-print-mode="complete"] #score-sheet { margin-top: 4mm; }
+  #screen-overview[data-print-mode="complete"] #score-sheet::before {
+    content: "Compleet overzicht";
+    display: block;
+    margin-bottom: 2mm;
+    text-align: center;
+    font-weight: 750;
+  }
+  #score-sheet .sheet-wrap { border: 0; border-radius: 0; overflow: visible; }
+  #score-sheet .score-sheet { --line: #999; --muted: #333; }
+  #score-sheet .score-sheet .sheet-gift-column { width: 15%; }
+  #score-sheet .score-sheet :is(th, td, small, strong, button) {
+    color: black;
+    font-size: calc(9.5pt * var(--sheet-print-scale));
+    line-height: 1.15;
+  }
+  #score-sheet .score-sheet :is(th, td) { padding: calc(.75mm * var(--sheet-print-scale)) 1mm; border-bottom-color: #b0b0b0; }
+  #score-sheet .score-sheet .sheet-checkpoint th small { display: inline; margin-inline-end: .25em; }
+  #score-sheet .score-sheet tfoot { display: table-row-group; }
+  #score-sheet .score-sheet :is(thead, tbody, tfoot, th, td, tr, button, .sheet-roem-transferred) { background: transparent; }
+  #score-sheet .score-sheet .sheet-going { outline: 1px solid #555; outline-offset: -2px; box-shadow: none; }
+  #score-sheet .score-sheet .sheet-correct { min-height: 0; border: 0; padding: 0; }
+  #score-sheet .sheet-correct span { display: none; }
+  #score-sheet .sheet-roem-transferred::after { background: #222; box-shadow: none; height: 1px; border-bottom: 1px solid #222; }
+  #score-legend { color: #333; font-size: 8pt; }
 }
 .duo-screen .correction-title, .duo-screen .correction-mirror h2 {
   color: var(--gold);

@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V3.5 -->
+<!-- Klaverjas Scorekeeper V3.6 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V3.5">
-  <title>Klaverjas Scorekeeper V3.5</title>
-  <link rel="stylesheet" href="style.css?v=3.5">
+  <meta name="app-version" content="V3.6">
+  <title>Klaverjas Scorekeeper V3.6</title>
+  <link rel="stylesheet" href="style.css?v=3.6">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,7 +25,7 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V3.5</span></button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V3.6</span></button>
         <button id="continue-game" class="btn btn-dark btn-large" data-action="continue-game" hidden>Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
@@ -112,9 +112,17 @@
         </div>
         <p id="match-share-status" role="status" hidden></p>
       </section>
+      <section id="complete-export" class="match-result" aria-labelledby="complete-export-title" hidden>
+        <h3 id="complete-export-title">Compleet overzicht</h3>
+        <div class="modal-actions match-result-actions">
+          <button class="btn btn-primary" data-action="share-complete-overview">Deel overzicht</button>
+          <button class="btn btn-dark" data-action="print-complete-overview">Afdrukken / PDF</button>
+        </div>
+        <p id="complete-share-status" role="status" hidden></p>
+      </section>
       <div id="score-sheet"></div>
       <p id="score-hint" class="hold-hint">Tik op het giftnummer met het potlood om te corrigeren.</p>
-      <p class="hold-hint">Roemnotatie: I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Bij Pit staat de bonus als VV in de roemkolom.</p>
+      <p id="score-legend" class="hold-hint">Roemnotatie: I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Bij Pit staat de bonus als VV in de roemkolom.</p>
       <div class="modal-actions overview-navigation">
         <button class="btn btn-dark" data-action="overview-back">Terug</button>
         <button id="overview-next" class="btn btn-primary" data-action="overview-next">Verder</button>
@@ -131,6 +139,7 @@
 
     <section id="screen-archive" class="screen" aria-labelledby="archive-title">
       <header class="screen-header"><button class="back" data-action="archive-back" aria-label="Terug">‹</button><h2 id="archive-title">Opgeslagen boompjes</h2></header>
+      <p class="archive-storage">Je boompjes staan in deze browser op dit apparaat. Als je de websitegegevens wist, verdwijnt ook dit archief. Bewaar belangrijke uitslagen als PDF of deel ze.</p>
       <p id="archive-status" role="status"></p>
       <ul id="archive-list" class="archive-list"></ul>
     </section>
@@ -166,7 +175,7 @@
     <form method="dialog">
       <header class="info-heading">
         <div><h2 id="info-title">Instellingen</h2><p>Klaverjas Scorekeeper</p></div>
-        <span id="info-version">V3.5</span>
+        <span id="info-version">V3.6</span>
       </header>
       <div class="info-settings">
         <label class="info-setting screen-number-setting">
@@ -225,7 +234,7 @@
   <div id="view-chrome">
     <output id="view-number" hidden></output>
   </div>
-  <script src="schermregister.js?v=3.5"></script>
-  <script src="app.js?v=3.5"></script>
+  <script src="schermregister.js?v=3.6"></script>
+  <script src="app.js?v=3.6"></script>
 </body>
 </html>
