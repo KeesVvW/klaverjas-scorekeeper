@@ -225,6 +225,7 @@ function init() {
   let archiveEntries = [];
   let archiveUnavailable = false;
   let overviewExportRows = [];
+  let completePrintView = false;
   let screen = "home";
   let overviewBack = "home";
   let namesBack = null;
@@ -264,6 +265,7 @@ function init() {
   const isInProgress = () => game.started && (!isGameFinished(game) || Boolean(game.correction));
 
   function currentScreenKey() {
+    if (screen === "overview" && completePrintView) return "complete-print";
     if (screen === "overview" && archivedGame) return "archived-overview";
     if (screen === "archive" && archiveUnavailable) return "archive-unavailable";
     if (screen === "setup" && namesBack) return "names";
@@ -380,6 +382,10 @@ function init() {
   }
 
   function show(name) {
+    if (name !== "overview" && completePrintView) {
+      completePrintView = false;
+      delete $("#screen-overview").dataset.printMode;
+    }
     screen = name;
     $$(".screen").forEach(el => el.classList.toggle("active", el.id === "screen-" + name));
     if (name === "home") {
@@ -688,10 +694,12 @@ function init() {
     setStage("review");
   }
 
-  function showNotice(content, effect = "", {balloonCount = 0, afterClose, mirrorContent = content} = {}) {
+  function showNotice(content, effect = "", {balloonCount = 0, afterClose, mirrorContent = content, team} = {}) {
     const notice = $("#table-notice");
     const playersOnly = effect === "roem" || effect === "pit" || effect === "warning";
     notice.dataset.effect = effect;
+    if (team === undefined) delete notice.dataset.team;
+    else notice.dataset.team = String(team);
     notice.dataset.layout = playersOnly ? "players" : "duo";
     const bursts = '<i class="firework"></i>'.repeat(effect === "pit" ? 5 : 3);
     const colors = ["#fb6684", "#ffc645", "#69d6fc", "#76ec98", "#d5a0ff"];
@@ -724,7 +732,7 @@ function init() {
     round.roem.push({team, amount});
     renderPlay();
     showNotice('<p class="notice-name">' + teamName(team) + '</p><strong class="notice-number">+' + amount
-      + '</strong><h2 class="notice-title">ROEM</h2>', "roem", {balloonCount: amount / 10});
+      + '</strong><h2 class="notice-title">ROEM</h2>', "roem", {balloonCount: amount / 10, team});
     save();
   }
 
@@ -763,6 +771,7 @@ function init() {
     const name = pit ? teamName(event.team) : escape(game.players[event.seat]);
     showNotice('<h2 class="notice-title">' + title + '</h2><p class="notice-name">' + name + '</p>', pit ? "pit" : "warning", {
       balloonCount: pit ? 20 : 0,
+      team: pit ? event.team : teamOf(event.seat),
       afterClose: () => { if (screen === "play" && roundInUse() === round && round.event === event) setStage("review"); }
     });
     save();
@@ -836,6 +845,7 @@ function init() {
   }
 
   function renderOverview() {
+    $("#overview-title").textContent = completePrintView ? "Afdrukweergave" : "Puntenoverzicht";
     const source = archivedGame || game;
     const confirmed = source.rounds;
     const roundCount = source.duration < 1000 ? Math.max(source.duration, confirmed.length) : confirmed.length;
@@ -845,7 +855,7 @@ function init() {
       + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(source.players[seat])).join("<br>")
       + '</small></th>').join("");
     const sums = [0, 1].map(() => ({points: 0, roem: 0}));
-    const exportRows = [["Gift", "Ptn 1", "Roem 1", "Ptn 2", "Roem 2"]];
+    const exportRows = [["Gift", "Ptn", "Roem", "Ptn", "Roem"]];
     let rows = "";
     for (let index = 0; index < roundCount; index++) {
       const round = confirmed[index];
@@ -860,7 +870,7 @@ function init() {
         const roem = awardedRoemTotals([round]);
         const entries = round.roem || [];
         const notation = ({amount}) => ROEM_NOTATION[amount] || number(amount);
-        const giftLabel = archivedGame ? gift : '<button type="button" class="sheet-correct" data-round-index="' + index
+        const giftLabel = archivedGame || completePrintView ? gift : '<button type="button" class="sheet-correct" data-round-index="' + index
           + '" aria-label="Gift ' + gift + ' corrigeren">' + gift + ' <span aria-hidden="true">✎</span></button>';
         const exportRow = [number(gift)];
         const cells = round.scores.map((score, team) => {
@@ -889,7 +899,6 @@ function init() {
       }
       if (gift % 4 === 0) {
         const complete = gift <= confirmed.length;
-        if (complete) exportRows.push(["=" + number(gift * 162), ...sums.flatMap(({points, roem}) => [number(points), number(roem)])]);
         rows += '<tr class="sheet-checkpoint"><th scope="row"><small>Controle</small>' + number(gift * 162) + '</th>'
           + sums.map(({points, roem}) => complete
             ? '<td>' + number(points) + '</td><td>' + number(roem) + '</td>'
@@ -903,7 +912,7 @@ function init() {
     const summaries = [["Punten", sums.map(team => team.points)], ["Roem", sums.map(team => team.roem)], ["Totaal", total]];
     const footer = summaries.map(([label, values]) => summaryRow(label, values)).join("");
     overviewExportRows = [...exportRows, ...summaries.map(([label, values]) => [label, number(values[0]), "", number(values[1]), ""])];
-    const printScale = Math.min(1, 31 / (roundCount + Math.floor(roundCount / 4)));
+    const printScale = Math.min(1, 24 / roundCount);
     $("#score-sheet").innerHTML = '<div class="sheet-wrap" style="--sheet-print-scale:' + printScale + '"><table class="score-sheet">'
       + columns + '<thead><tr><th rowspan="2" scope="col">Gift</th>' + teamHeaders + '</tr>'
       + '<tr><th scope="col">Punten</th><th scope="col">Roem</th><th scope="col">Punten</th><th scope="col">Roem</th></tr></thead>'
@@ -944,13 +953,27 @@ function init() {
     $("#match-share-status").hidden = true;
   }
 
-  function alignedTable(rows, rightAligned) {
-    const cells = rows.map(row => row.map(value => value.normalize().replace(/\s+/gu, " ").replaceAll("```", "ˋˋˋ")));
+  function alignedTable(rows, rightAligned, teamHeadings) {
+    const clean = value => value.normalize().replace(/\s+/gu, " ").replaceAll("```", "ˋˋˋ");
+    const cells = rows.map(row => row.map(clean));
     const widths = cells[0].map((_, column) => Math.max(...cells.map(row => [...row[column]].length)));
+    const headings = teamHeadings?.map(clean);
+    if (headings) {
+      headings.forEach((name, team) => {
+        const start = 1 + team * 2;
+        const groupWidth = widths[start] + 2 + widths[start + 1];
+        widths[start + 1] += Math.max(0, [...name].length - groupWidth);
+      });
+    }
     const lines = cells.map(row => row.map((value, column) => {
       const padding = " ".repeat(widths[column] - [...value].length);
       return rightAligned.includes(column) ? padding + value : value + padding;
     }).join("  ").trimEnd());
+    if (headings) {
+      const firstGroupWidth = widths[1] + widths[2] + 2;
+      const firstTeamSpacing = firstGroupWidth - [...headings[0]].length + 2;
+      lines.unshift(" ".repeat(widths[0] + 2) + headings[0] + " ".repeat(firstTeamSpacing) + headings[1]);
+    }
     return "```" + lines.join("\n") + "```";
   }
 
@@ -962,9 +985,8 @@ function init() {
     const rows = [["Naam", "Team", "Punten"], ...matchResultRows(source).map(({player, team, score}) => [player, team, score])];
     const lines = [title, alignedTable(rows, [2]), finishDate(source)];
     if (complete) lines.push(
-      "Team 1 = " + source.teams[0] + " · Team 2 = " + source.teams[1],
-      alignedTable(overviewExportRows, [1, 3]),
-      "Ptn = kaartpunten · = controlegetal · ⁄ = overgedragen roem",
+      alignedTable(overviewExportRows, [1, 3], source.teams),
+      "Ptn = kaartpunten · ⁄ = overgedragen roem",
       "Roem: I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Bij Pit telt VV als bonus."
     );
     const text = lines.join("\n");
@@ -986,10 +1008,27 @@ function init() {
     status.hidden = false;
   }
 
-  function printMatchResult(complete = false) {
+  function printMatchResult() {
     if (screen !== "overview" || !isGameFinished(archivedGame || game)) return;
-    $("#screen-overview").dataset.printMode = complete ? "complete" : "result";
     window.print();
+  }
+
+  function openCompletePrint() {
+    if (screen !== "overview" || !isGameFinished(archivedGame || game)) return;
+    completePrintView = true;
+    $("#screen-overview").dataset.printMode = "complete";
+    renderOverview();
+    syncView();
+    window.scrollTo(0, 0);
+    $("#print-report-now").focus();
+  }
+
+  function closeCompletePrint() {
+    completePrintView = false;
+    delete $("#screen-overview").dataset.printMode;
+    renderOverview();
+    syncView();
+    $("#open-print-report").focus();
   }
 
   async function shareApp() {
@@ -1016,7 +1055,7 @@ function init() {
   }
 
   function openCorrection(index) {
-    if (archivedGame || game.correction || !game.rounds[index]) return;
+    if (archivedGame || completePrintView || game.correction || !game.rounds[index]) return;
     const copy = JSON.parse(JSON.stringify(game.rounds[index]));
     copy.stage = "play";
     game.correction = {index, draft: copy};
@@ -1148,8 +1187,9 @@ function init() {
     "share-match-result": shareMatchResult,
     "print-match-result": () => printMatchResult(),
     "share-complete-overview": () => shareMatchResult(true),
-    "print-complete-overview": () => printMatchResult(true),
+    "print-complete-overview": openCompletePrint,
     "overview-back": () => {
+      if (completePrintView) return closeCompletePrint();
       if (archivedGame) {
         archivedGame = null;
         return showArchive();
@@ -1229,7 +1269,6 @@ function init() {
   });
   $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });
   document.addEventListener("visibilitychange", syncWakeLock);
-  window.addEventListener("afterprint", () => { delete $("#screen-overview").dataset.printMode; });
   $("#round-count").value = "16";
   if (isGameFinished(regularGame) && !regularGame.correction) {
     try { saveRegularGame(); }

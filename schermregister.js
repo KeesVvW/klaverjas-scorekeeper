@@ -37,6 +37,7 @@ const SCREEN_REGISTER = Object.freeze([
   { number: "032", key: "archived-overview", name: "Puntenoverzicht van een opgeslagen boompje", route: "Opgeslagen boompjes → een boompje openen", status: "in gebruik" },
   { number: "033", key: "finished-confirm", name: "Uitslag bewaren bevestigen", route: "Afgerond puntenoverzicht → Volgend boompje, of Start → Nieuw Boompje na afloop", status: "in gebruik" },
   { number: "034", key: "archive-unavailable", name: "Boompjesarchief niet beschikbaar", route: "Opgeslagen boompjes openen terwijl het archief niet leesbaar is", status: "in gebruik" },
+  { number: "035", key: "complete-print", name: "Afdrukweergave compleet overzicht", route: "Puntenoverzicht of opgeslagen boompje → Compleet overzicht → Overzicht afdrukken / PDF", status: "in gebruik" },
 ].map(Object.freeze));
 
 if (typeof module !== "undefined") module.exports = SCREEN_REGISTER;

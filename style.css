@@ -149,12 +149,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   font-size: clamp(3rem, min(35cqi, 30dvh), 19rem);
   text-shadow: 0 0 24px #ffc23360, 0 3px 9px #000;
 }
-.table-notice[data-effect="roem"] { background: radial-gradient(ellipse, #14583f, #042a22 76%); }
-.table-notice[data-effect="pit"] { background: radial-gradient(ellipse, #233b78, #07152e 76%); }
+.table-notice[data-team="0"] { background: radial-gradient(ellipse, #198049, #063722 78%); }
+.table-notice[data-team="1"] { background: radial-gradient(ellipse, #256598, #0b3156 78%); }
 .notice-number { font-size: clamp(2.6rem, 12dvh, 6rem); line-height: 1; color: var(--gold); }
 .table-notice[data-effect="warning"] {
-  background: radial-gradient(ellipse, #8b3323, #381116 78%);
-  box-shadow: inset 0 0 0 8px #ffc34d;
+  box-shadow: inset 0 0 0 9px #ff5057;
 }
 .notice-warning-icon {
   color: #ffd45b; font-size: clamp(3rem, min(21vw, 20dvh), 9rem); line-height: 1;
@@ -435,6 +434,13 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .match-result tbody tr:nth-child(3) td { border-top: 2px solid var(--line); }
 .match-result p { margin: 12px 0; }
 .match-result .btn { padding-inline: 8px; }
+.overview-print-action { display: none; }
+@media screen {
+  #screen-overview[data-print-mode="complete"] > :not(:is(.screen-header, #match-result, #score-sheet, #score-legend, .overview-print-action)),
+  #screen-overview[data-print-mode="complete"] .match-result-actions,
+  #screen-overview[data-print-mode="complete"] .sheet-checkpoint { display: none; }
+  #screen-overview[data-print-mode="complete"] .overview-print-action { display: block; margin-bottom: 12px; }
+}
 @media print {
   @page score-report { size: A4 portrait; margin: 12mm; }
   html:has(#screen-overview.active .match-result:not([hidden])),
@@ -483,7 +489,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
     line-height: 1.15;
   }
   #score-sheet .score-sheet :is(th, td) { padding: calc(.75mm * var(--sheet-print-scale)) 1mm; border-bottom-color: #b0b0b0; }
-  #score-sheet .score-sheet .sheet-checkpoint th small { display: inline; margin-inline-end: .25em; }
+  #score-sheet .score-sheet .sheet-checkpoint { display: none; }
   #score-sheet .score-sheet tfoot { display: table-row-group; }
   #score-sheet .score-sheet :is(thead, tbody, tfoot, th, td, tr, button, .sheet-roem-transferred) { background: transparent; }
   #score-sheet .score-sheet .sheet-going { outline: 1px solid #555; outline-offset: -2px; box-shadow: none; }

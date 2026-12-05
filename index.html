@@ -1,14 +1,14 @@
 <!doctype html>
-<!-- Klaverjas Scorekeeper V3.6 -->
+<!-- Klaverjas Scorekeeper V3.7 -->
 <html lang="nl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#002d22">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="app-version" content="V3.6">
-  <title>Klaverjas Scorekeeper V3.6</title>
-  <link rel="stylesheet" href="style.css?v=3.6">
+  <meta name="app-version" content="V3.7">
+  <title>Klaverjas Scorekeeper V3.7</title>
+  <link rel="stylesheet" href="style.css?v=3.7">
 </head>
 <body>
   <main id="app" class="app-shell">
@@ -25,7 +25,7 @@
       </div>
       <h1 id="home-title">Klaverjas<br><span>Scorekeeper</span></h1>
       <div class="home-actions">
-        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V3.6</span></button>
+        <button class="btn btn-primary btn-large" data-action="new-game"><span aria-hidden="true">▶</span> Nieuw Boompje <span class="button-version">V3.7</span></button>
         <button id="continue-game" class="btn btn-dark btn-large" data-action="continue-game" hidden>Verdergaan</button>
         <button class="btn btn-dark btn-large" data-action="show-overview">Puntenoverzicht</button>
         <button class="btn btn-dark btn-large" data-action="show-rules">Spelregels</button>
@@ -99,6 +99,7 @@
 
     <section id="screen-overview" class="screen" aria-labelledby="overview-title">
       <header class="screen-header"><button class="back" data-action="overview-back" aria-label="Terug">‹</button><h2 id="overview-title">Puntenoverzicht</h2></header>
+      <button id="print-report-now" class="btn btn-primary overview-print-action" data-action="print-match-result">Afdrukken / PDF</button>
       <section id="match-result" class="match-result" aria-labelledby="match-result-title" hidden>
         <h3 id="match-result-title">Wedstrijduitslag</h3>
         <table>
@@ -108,7 +109,7 @@
         <p id="match-finished-at"></p>
         <div class="modal-actions match-result-actions">
           <button class="btn btn-primary" data-action="share-match-result">Deel uitslag</button>
-          <button class="btn btn-dark" data-action="print-match-result">Afdrukken / PDF</button>
+          <button class="btn btn-dark" data-action="print-match-result">Uitslag afdrukken / PDF</button>
         </div>
         <p id="match-share-status" role="status" hidden></p>
       </section>
@@ -116,7 +117,7 @@
         <h3 id="complete-export-title">Compleet overzicht</h3>
         <div class="modal-actions match-result-actions">
           <button class="btn btn-primary" data-action="share-complete-overview">Deel overzicht</button>
-          <button class="btn btn-dark" data-action="print-complete-overview">Afdrukken / PDF</button>
+          <button id="open-print-report" class="btn btn-dark" data-action="print-complete-overview">Overzicht afdrukken / PDF</button>
         </div>
         <p id="complete-share-status" role="status" hidden></p>
       </section>
@@ -139,7 +140,7 @@
 
     <section id="screen-archive" class="screen" aria-labelledby="archive-title">
       <header class="screen-header"><button class="back" data-action="archive-back" aria-label="Terug">‹</button><h2 id="archive-title">Opgeslagen boompjes</h2></header>
-      <p class="archive-storage">Je boompjes staan in deze browser op dit apparaat. Als je de websitegegevens wist, verdwijnt ook dit archief. Bewaar belangrijke uitslagen als PDF of deel ze.</p>
+      <p class="archive-storage">Je boompjes staan in deze browser op dit apparaat. Als je de websitegegevens wist, verdwijnt ook dit archief. Wil je een uitslag bewaren? Open het boompje en deel het via bijvoorbeeld WhatsApp of sla het op als PDF.</p>
       <p id="archive-status" role="status"></p>
       <ul id="archive-list" class="archive-list"></ul>
     </section>
@@ -175,7 +176,7 @@
     <form method="dialog">
       <header class="info-heading">
         <div><h2 id="info-title">Instellingen</h2><p>Klaverjas Scorekeeper</p></div>
-        <span id="info-version">V3.6</span>
+        <span id="info-version">V3.7</span>
       </header>
       <div class="info-settings">
         <label class="info-setting screen-number-setting">
@@ -234,7 +235,7 @@
   <div id="view-chrome">
     <output id="view-number" hidden></output>
   </div>
-  <script src="schermregister.js?v=3.6"></script>
-  <script src="app.js?v=3.6"></script>
+  <script src="schermregister.js?v=3.7"></script>
+  <script src="app.js?v=3.7"></script>
 </body>
 </html>
