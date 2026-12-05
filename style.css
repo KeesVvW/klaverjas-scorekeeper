@@ -407,20 +407,12 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 .score-sheet tfoot th { font-size: .75rem; }
 .score-sheet tfoot tr:last-child { background: #164335; font-size: .95rem; }
-.overview-history { margin-block: 12px 8px; }
-.overview-history-completed {
-  display: none;
-  align-self: flex-end;
-  margin-bottom: 4px;
-  padding: 5px 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: .82rem;
-  text-decoration: underline;
-}
-#screen-overview:has(.match-result:not([hidden])) :is(.overview-history, .overview-navigation) { display: none; }
-#screen-overview:has(.match-result:not([hidden])) .overview-history-completed { display: block; }
+#screen-overview:has(.match-result:not([hidden])) .overview-navigation { display: none; }
+#overview-new-game { margin-block-start: 14px; }
+.archive-list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.archive-list .btn { display: grid; width: 100%; gap: 4px; text-align: left; border-radius: 12px; overflow-wrap: anywhere; }
+.archive-list .btn :is(span, small) { color: var(--muted); font-weight: 500; }
+#archive-status:empty { display: none; }
 .overview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 16px; }
 .overview-links a { color: var(--muted); line-height: 1.65; }
 .overview-links .btn { flex: 0 0 100%; }
@@ -460,12 +452,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   .match-result :is(th, td) { border-bottom-color: #777; }
   .match-result tbody tr:nth-child(3) td { border-top-color: black; }
 }
-.history-gifts { display: grid; gap: 9px; margin-top: 14px; }
-.history-gifts article { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
-.history-meta { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-.history-meta p, .history-gifts .score-card p { margin: 0; overflow-wrap: anywhere; }
-.history-gifts .score-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.history-gifts .score-card { overflow-wrap: anywhere; }
 .duo-screen .correction-title, .duo-screen .correction-mirror h2 {
   color: var(--gold);
   font-size: clamp(1.35rem, min(9vw, 6dvh), 2.65rem);

@@ -30,9 +30,13 @@ const SCREEN_REGISTER = Object.freeze([
   { number: "025", key: "storage-warning", name: "Lokaal opslaan niet beschikbaar", route: "Opslaan mislukt → bevestigde stand en screenshotinstructie → Sluiten", status: "in gebruik" },
   { number: "026", key: "duration-options", name: "Spelduur kiezen", route: "Nieuw boompje → Spelduur", status: "in gebruik" },
   { number: "027", key: "dealer-options", name: "Deler kiezen", route: "Delen → Deler", status: "in gebruik" },
-  { number: "028", key: "history", name: "Uitgebreide historie", route: "Puntenoverzicht → Uitgebreide historie", status: "in gebruik" },
+  { number: "028", key: "history", name: "Uitgebreide historie", route: "Vroeger via Puntenoverzicht → Uitgebreide historie", status: "vervallen" },
   { number: "029", key: "share", name: "Uitslag delen", route: "Nog niet bepaald", status: "gepland" },
   { number: "030", key: "native-confirm", name: "Browserbevestiging nieuw boompje", route: "Vroeger via Nieuw Boompje tijdens een actief boompje", status: "vervallen" },
+  { number: "031", key: "archive", name: "Opgeslagen boompjes", route: "Startscherm → i → Opgeslagen boompjes", status: "in gebruik" },
+  { number: "032", key: "archived-overview", name: "Puntenoverzicht van een opgeslagen boompje", route: "Opgeslagen boompjes → een boompje openen", status: "in gebruik" },
+  { number: "033", key: "finished-confirm", name: "Uitslag bewaren bevestigen", route: "Afgerond puntenoverzicht → Volgend boompje, of Start → Nieuw Boompje na afloop", status: "in gebruik" },
+  { number: "034", key: "archive-unavailable", name: "Boompjesarchief niet beschikbaar", route: "Opgeslagen boompjes openen terwijl het archief niet leesbaar is", status: "in gebruik" },
 ].map(Object.freeze));
 
 if (typeof module !== "undefined") module.exports = SCREEN_REGISTER;

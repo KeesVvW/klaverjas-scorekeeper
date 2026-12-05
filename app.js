@@ -2,6 +2,7 @@
 
 const STORAGE_KEY = "klaverjas-scorekeeper-v0.1";
 const DEMO_STORAGE_KEY = "klaverjas-scorekeeper-testboompje";
+const ARCHIVE_STORAGE_KEY = "klaverjas-scorekeeper-boompjesarchief";
 const SCREEN_NUMBER_KEY = "klaverjas-scorekeeper-screen-numbers";
 const SEATS = ["1", "2", "A", "B"];
 const TABLE_ORDER = ["A", "2", "B", "1"];
@@ -220,6 +221,9 @@ function init() {
   const savedDemo = readStoredGame(DEMO_STORAGE_KEY);
   let demoActive = Boolean(savedDemo);
   let game = savedDemo || regularGame;
+  let archivedGame = null;
+  let archiveEntries = [];
+  let archiveUnavailable = false;
   let screen = "home";
   let overviewBack = "home";
   let namesBack = null;
@@ -259,6 +263,8 @@ function init() {
   const isInProgress = () => game.started && (!isGameFinished(game) || Boolean(game.correction));
 
   function currentScreenKey() {
+    if (screen === "overview" && archivedGame) return "archived-overview";
+    if (screen === "archive" && archiveUnavailable) return "archive-unavailable";
     if (screen === "setup" && namesBack) return "names";
     if (screen === "deal" && (game.correction || roundInUse()?.returnToPlay)) return "deal-edit";
     if (screen === "play") {
@@ -303,8 +309,58 @@ function init() {
 
   function save() {
     if (!demoActive) regularGame = game;
-    try { localStorage.setItem(demoActive ? DEMO_STORAGE_KEY : STORAGE_KEY, JSON.stringify(game)); }
-    catch { showStorageWarning(); }
+    try {
+      if (demoActive) localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(game));
+      else saveRegularGame();
+    } catch { showStorageWarning(); }
+  }
+
+  function readArchive() {
+    const saved = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY));
+    if (saved === null) return [];
+    if (!Array.isArray(saved)) throw new Error("Ongeldig boompjesarchief");
+    return saved;
+  }
+
+  function saveRegularGame() {
+    const completed = isGameFinished(regularGame);
+    if (completed) {
+      regularGame.archiveId ||= globalThis.crypto?.randomUUID?.() || Date.now() + "-" + Math.random();
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(regularGame));
+    if (!regularGame.archiveId || regularGame.correction) return;
+
+    const entries = readArchive();
+    const index = entries.findIndex(entry => entry.archiveId === regularGame.archiveId);
+    if (completed) {
+      const {archiveId, duration, players, teams, rounds, finishedAt} = regularGame;
+      const entry = {archiveId, duration, players, teams, rounds, finishedAt};
+      if (index === -1) entries.unshift(entry);
+      else entries[index] = entry;
+    } else if (index !== -1) {
+      entries.splice(index, 1);
+    }
+    localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(entries));
+  }
+
+  function showArchive() {
+    try {
+      archiveEntries = readArchive();
+      archiveUnavailable = false;
+      $("#archive-status").textContent = archiveEntries.length ? "" : "Er zijn nog geen opgeslagen boompjes.";
+    } catch {
+      archiveEntries = [];
+      archiveUnavailable = true;
+      $("#archive-status").textContent = "Het boompjesarchief is niet beschikbaar.";
+    }
+    $("#archive-list").innerHTML = archiveEntries.map((entry, index) => {
+      const names = SEATS.map(seat => escape(entry.players[seat])).join(" · ");
+      const scores = totals(entry.rounds).map((score, team) => escape(entry.teams[team]) + " " + number(score));
+      return '<li><button type="button" class="btn btn-dark" data-archive-index="' + index + '"><strong>'
+        + scores.join(" · ") + "</strong><span>" + names + "</span><small>"
+        + escape(finishDate(entry)) + "</small></button></li>";
+    }).join("");
+    show("archive");
   }
 
   async function syncWakeLock() {
@@ -333,7 +389,7 @@ function init() {
     if (name === "deal") renderDeal();
     if (name === "play") renderPlay();
     if (name === "review") renderReview();
-    if (name === "overview" || name === "history") renderOverview(name === "history");
+    if (name === "overview") renderOverview();
     if (name === "final") renderFinal();
     syncView();
     window.scrollTo(0, 0);
@@ -370,6 +426,15 @@ function init() {
     if (isInProgress()) {
       $("#continue-first-gift").hidden = game.rounds.length > 0;
       return showDialog("#confirm-new-dialog", "new-game-confirm");
+    }
+    if (!demoActive && isGameFinished(game)) {
+      let saved = true;
+      try { saveRegularGame(); }
+      catch { saved = false; }
+      $("#finished-confirm-text").textContent = saved
+        ? "De uitslag staat bij Opgeslagen boompjes. Heb je die ook gedeeld of bewaard voor de wedstrijdleider?"
+        : "Het boompje kon niet worden opgeslagen. Deel de uitslag of maak een schermafbeelding voordat je verdergaat.";
+      return showDialog("#confirm-finished-dialog", "finished-confirm");
     }
     prepareNewGame();
   }
@@ -769,16 +834,16 @@ function init() {
     showNotice(control, "", {mirrorContent: heading + scoreCards(scores, details, "large-scores stand-mirror-scores")});
   }
 
-  function renderOverview(history) {
-    const confirmed = game.rounds;
-    const roundCount = game.duration < 1000 ? Math.max(game.duration, confirmed.length) : confirmed.length;
+  function renderOverview() {
+    const source = archivedGame || game;
+    const confirmed = source.rounds;
+    const roundCount = source.duration < 1000 ? Math.max(source.duration, confirmed.length) : confirmed.length;
     const teamColumns = '<colgroup><col class="sheet-points-column"><col></colgroup>';
     const columns = '<colgroup><col class="sheet-gift-column"></colgroup>' + teamColumns.repeat(2);
-    const teamHeaders = [0, 1].map(team => '<th colspan="2" scope="colgroup">' + teamName(team)
-      + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(game.players[seat])).join("<br>")
+    const teamHeaders = [0, 1].map(team => '<th colspan="2" scope="colgroup">' + escape(source.teams[team])
+      + '<small>' + SEATS.filter(seat => teamOf(seat) === team).map(seat => escape(source.players[seat])).join("<br>")
       + '</small></th>').join("");
     const sums = [0, 1].map(() => ({points: 0, roem: 0}));
-    const details = [];
     let rows = "";
     for (let index = 0; index < roundCount; index++) {
       const round = confirmed[index];
@@ -786,15 +851,14 @@ function init() {
       if (!round) {
         rows += '<tr class="sheet-empty"><th scope="row">' + gift + '</th><td></td><td></td><td></td><td></td></tr>';
       } else {
-        const result = calculateRound(round);
-        const type = round.resultType || result?.type;
+        const type = round.resultType || calculateRound(round)?.type;
         const goingTeam = SEATS.includes(round.going) ? teamOf(round.going) : null;
         const receivingTeam = round.scores[0] > round.scores[1] ? 0 : 1;
         const transferred = ["pit", "wet", "renounce"].includes(type);
         const roem = awardedRoemTotals([round]);
         const entries = round.roem || [];
         const notation = ({amount}) => ROEM_NOTATION[amount] || number(amount);
-        const giftLabel = history ? gift : '<button type="button" class="sheet-correct" data-round-index="' + index
+        const giftLabel = archivedGame ? gift : '<button type="button" class="sheet-correct" data-round-index="' + index
           + '" aria-label="Gift ' + gift + ' corrigeren">' + gift + ' <span aria-hidden="true">✎</span></button>';
         const cells = round.scores.map((score, team) => {
           const bonus = type === "pit" && team === receivingTeam ? 100 : 0;
@@ -815,15 +879,6 @@ function init() {
             + (marks.length ? marks.join(" ") : '–') + '</td>';
         }).join("");
         rows += '<tr><th scope="row">' + giftLabel + '</th>' + cells + '</tr>';
-        if (history) {
-          const suit = SUITS.includes(round.suit) ? suitCard(round.suit) : "";
-          const label = round.legacyNote ? escape(round.legacyNote) : (result && result.type !== "normal" ? outcomeLabel(round, result) : "");
-          details.push('<article><h3>Gift ' + gift + '</h3><div class="history-meta">' + suit + '<div>'
-            + (goingTeam !== null ? '<p>Gegaan: ' + escape(game.players[round.going]) + '</p>' : '')
-            + (SEATS.includes(round.dealer) ? '<p>Deler: ' + escape(game.players[round.dealer]) + '</p>' : '')
-            + (label ? '<p>' + label + '</p>' : '') + '</div></div>'
-            + scoreCards(round.scores, roem.map(value => '<p>(' + number(value) + ' roem)</p>')) + '</article>');
-        }
       }
       if (gift % 4 === 0) {
         const complete = gift <= confirmed.length;
@@ -840,48 +895,50 @@ function init() {
     const footer = summaryRow("Kaartpunten", sums.map(team => team.points))
       + summaryRow("Roem", sums.map(team => team.roem))
       + summaryRow("Totaal", total);
-    $(history ? "#history-sheet" : "#score-sheet").innerHTML = '<div class="sheet-wrap"><table class="score-sheet">'
+    $("#score-sheet").innerHTML = '<div class="sheet-wrap"><table class="score-sheet">'
       + columns + '<thead><tr><th rowspan="2" scope="col">Gift</th>' + teamHeaders + '</tr>'
       + '<tr><th scope="col">Punten</th><th scope="col">Roem</th><th scope="col">Punten</th><th scope="col">Roem</th></tr></thead>'
       + '<tbody>' + (rows || '<tr><td colspan="5">Nog geen giften gespeeld.</td></tr>') + '</tbody><tfoot>' + footer + '</tfoot></table></div>';
-    if (history) {
-      $("#history-gifts").innerHTML = details.join("") || '<p>Nog geen bevestigde giften in dit boompje.</p>';
-    } else {
-      $("#score-hint").hidden = !confirmed.length;
-      $("#overview-next").textContent = isGameFinished(game) ? "Naar einduitslag" : "Verdergaan";
-      renderMatchResult();
-    }
+    const finished = isGameFinished(source);
+    $("#score-hint").hidden = Boolean(archivedGame) || !confirmed.length;
+    $("#overview-new-game").hidden = Boolean(archivedGame) || demoActive || !finished;
+    renderMatchResult(source);
   }
 
-  function matchResultRows() {
-    const scores = totals(game.rounds);
+  function matchResultRows(source) {
+    const scores = totals(source.rounds);
     const seats = scores[1] > scores[0] ? ["A", "B", "1", "2"] : SEATS;
     return seats.map(seat => {
       const team = teamOf(seat);
-      return {player: game.players[seat], team: game.teams[team], score: number(scores[team])};
+      return {player: source.players[seat], team: source.teams[team], score: number(scores[team])};
     });
   }
 
-  function renderMatchResult() {
-    const section = $("#match-result");
-    section.hidden = !isGameFinished(game);
-    if (section.hidden) return;
-
-    $("#match-players").innerHTML = matchResultRows().map(({player, team, score}) => {
-      return "<tr><td>" + escape(player) + "</td><td>" + escape(team) + "</td><td>" + score + "</td></tr>";
-    }).join("");
-    const date = new Date(game.finishedAt);
-    $("#match-finished-at").textContent = Number.isFinite(date.getTime())
+  function finishDate(source) {
+    const date = new Date(source.finishedAt);
+    return Number.isFinite(date.getTime())
       ? new Intl.DateTimeFormat("nl-NL", {dateStyle: "long", timeStyle: "short"}).format(date)
       : "Speeldatum en -tijd onbekend";
+  }
+
+  function renderMatchResult(source) {
+    const section = $("#match-result");
+    section.hidden = !isGameFinished(source);
+    if (section.hidden) return;
+
+    $("#match-players").innerHTML = matchResultRows(source).map(({player, team, score}) => {
+      return "<tr><td>" + escape(player) + "</td><td>" + escape(team) + "</td><td>" + score + "</td></tr>";
+    }).join("");
+    $("#match-finished-at").textContent = finishDate(source);
     $("#match-share-status").hidden = true;
   }
 
   async function shareMatchResult() {
-    if (screen !== "overview" || !isGameFinished(game)) return;
+    const source = archivedGame || game;
+    if (screen !== "overview" || !isGameFinished(source)) return;
     const status = $("#match-share-status");
     const title = "Wedstrijduitslag Klaverjas";
-    const rows = [["Naam", "Team", "Punten"], ...matchResultRows().map(({player, team, score}) => [player, team, score])];
+    const rows = [["Naam", "Team", "Punten"], ...matchResultRows(source).map(({player, team, score}) => [player, team, score])];
     const cells = rows.map(row => row.map(value => value.normalize().replace(/\s+/gu, " ").replaceAll("```", "ˋˋˋ")));
     const widths = cells[0].map((_, column) => Math.max(...cells.map(row => [...row[column]].length)));
     const lines = cells.map(row => row.map((value, column) => {
@@ -931,7 +988,7 @@ function init() {
   }
 
   function openCorrection(index) {
-    if (game.correction || !game.rounds[index]) return;
+    if (archivedGame || game.correction || !game.rounds[index]) return;
     const copy = JSON.parse(JSON.stringify(game.rounds[index]));
     copy.stage = "play";
     game.correction = {index, draft: copy};
@@ -1014,6 +1071,7 @@ function init() {
   const actions = {
     "new-game": beginGame,
     "confirm-new": () => { $("#confirm-new-dialog").close(); prepareNewGame(); },
+    "confirm-finished": () => { $("#confirm-finished-dialog").close(); prepareNewGame(); },
     "continue-first-gift": () => { $("#confirm-new-dialog").close(); resume(); },
     "toggle-demo": toggleDemo,
     "cancel-name": () => $("#name-dialog").close(),
@@ -1053,12 +1111,18 @@ function init() {
     "accept-score": acceptScore,
     "cancel-edit": cancelCorrection,
     "show-overview": () => { overviewBack = screen; show("overview"); },
-    "show-history": () => show("history"),
-    "history-back": () => show("overview"),
+    "open-archive": () => { $("#info-dialog").close(); showArchive(); },
+    "archive-back": () => { show("home"); actions["show-info"](); },
     "share-app": shareApp,
     "share-match-result": shareMatchResult,
-    "print-match-result": () => { if (screen === "overview" && isGameFinished(game)) window.print(); },
-    "overview-back": () => show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack),
+    "print-match-result": () => { if (screen === "overview" && isGameFinished(archivedGame || game)) window.print(); },
+    "overview-back": () => {
+      if (archivedGame) {
+        archivedGame = null;
+        return showArchive();
+      }
+      show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack);
+    },
     "overview-next": resume,
     "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
     "show-help": () => message("help", "HELP", '<p class="help-placeholder">Under<br>Construction</p>'),
@@ -1076,6 +1140,10 @@ function init() {
     if (!el || el.disabled) return;
     const d = el.dataset;
     if (d.action) actions[d.action]?.();
+    else if (d.archiveIndex !== undefined && screen === "archive") {
+      archivedGame = archiveEntries[Number(d.archiveIndex)] || null;
+      if (archivedGame) show("overview");
+    }
     else if (d.pickerValue !== undefined && picker) {
       picker.select.value = d.pickerValue;
       $("#picker-dialog").close();
@@ -1129,5 +1197,9 @@ function init() {
   $("#points-dialog").addEventListener("close", () => { if (!$("#points-dialog").open) keypad = null; });
   document.addEventListener("visibilitychange", syncWakeLock);
   $("#round-count").value = "16";
+  if (isGameFinished(regularGame) && !regularGame.correction) {
+    try { saveRegularGame(); }
+    catch { if (!demoActive) showStorageWarning(); }
+  }
   show("home");
 }
