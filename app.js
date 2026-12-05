@@ -994,7 +994,10 @@ function init() {
       "Ptn = kaartpunten · ⁄ = overgedragen roem",
       "Roem: I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Bij Pit telt VV als bonus."
     );
-    const text = lines.join("\n");
+    const text = [...lines, "",
+      "♠ Open Klaverjas Scorekeeper: " + $("#app-public-link").href,
+      "☕ Trakteer Kees op koffie: " + $("#coffee-public-link").href
+    ].join("\n");
     status.hidden = true;
     try {
       if (navigator.share) {
@@ -1053,7 +1056,7 @@ function init() {
       await navigator.clipboard.writeText(url);
       status.textContent = "App-link gekopieerd.";
     } catch {
-      status.textContent = "Kopieer de link bij ‘Klaverjas Scorekeeper openen’.";
+      status.textContent = "Kopieer de link bij de QR-code van Klaverjas Scorekeeper.";
       link.focus();
     }
     status.hidden = false;
@@ -1189,6 +1192,10 @@ function init() {
     "open-archive": () => { $("#info-dialog").close(); showArchive(); },
     "archive-back": () => { show("home"); actions["show-info"](); },
     "share-app": shareApp,
+    "open-promotion": () => {
+      $("#share-app-status").hidden = true;
+      showDialog("#promotion-dialog", "promotion");
+    },
     "share-match-result": shareMatchResult,
     "print-match-result": () => printMatchResult(),
     "share-complete-overview": () => shareMatchResult(true),
