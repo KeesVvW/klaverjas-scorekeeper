@@ -1254,8 +1254,16 @@ function init() {
       show(overviewBack === "final" && !isGameFinished(game) ? "home" : overviewBack);
     },
     "overview-next": resume,
-    "show-rules": () => message("rules", "Korte spelregels", "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p><p>Een uitgebreide handleiding volgt later.</p>"),
-    "show-help": () => message("help", "HELP", '<p class="help-placeholder">Under<br>Construction</p>'),
+    "show-rules": () => message("rules", "Korte spelregels",
+      "<p>Een gift bevat 162 kaartpunten. Het gaande team is nat bij een lagere of gelijke score inclusief roem. Bij nat en verzaken gaan alle kaartpunten en roem naar de tegenpartij. Een pit geeft bovendien 100 extra punten.</p>"
+      + '<p><a class="rules-link" href="https://www.kaartbondnederland.nl/regelgeving/statuten/spelreglement-klaverjassen" target="_blank" rel="noopener noreferrer">Spelreglement van Kaartbond Nederland</a></p>'),
+    "show-help": () => message("help", "Bedieningshulp",
+      '<dl class="help-steps">'
+      + '<div><dt>Een boompje starten</dt><dd>Kies bij Nieuw Boompje de spelduur en vul de namen in. Controleer de deler, kies troef en geef aan wie gaat.</dd></div>'
+      + '<div><dt>Roem en punten invoeren</dt><dd>Tik bij het juiste team op de roem of op PIT. Kies na de gift Puntentelling en vul voor één team de kaartpunten in. Controleer de uitslag en tik op JA om de gift te boeken.</dd></div>'
+      + '<div><dt>Een gift corrigeren</dt><dd>Tik in het puntenoverzicht op het potlood bij de gift. Pas de invoer aan en bevestig de nieuwe uitslag met JA.</dd></div>'
+      + '<div><dt>De uitslag delen of terugvinden</dt><dd>Kies bij de einduitslag Puntenoverzicht / Deel Uitslag. Deel de uitslag of sla een PDF op. Afgeronde boompjes vind je via i → Opgeslagen boompjes.</dd></div>'
+      + '</dl><p class="help-storage">Als je de websitegegevens wist, verdwijnt ook het lokale archief.</p>'),
     "show-info": () => {
       $("#screen-number-setting").checked = showNumbers;
       $("#notice-duration").value = String(noticeSeconds);

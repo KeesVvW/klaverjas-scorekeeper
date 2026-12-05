@@ -426,6 +426,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 #archive-status:empty { display: none; }
 .overview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 16px; }
 .overview-links .btn { flex: 0 0 100%; }
+.rules-link { display: inline-block; margin-top: 12px; color: var(--gold); }
 .promotion-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -540,12 +541,10 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .correction-mirror .correction-roem { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .duo-screen .correction-roem .score-card { padding: clamp(5px, 1.6dvh, 14px) 6px; }
 .duo-screen .correction-roem .score-card output { font-size: clamp(1.6rem, 7vw, 3rem); }
-#message-dialog:has(.help-placeholder) h2, #message-dialog .help-placeholder {
-  color: var(--gold);
-  font-size: clamp(1.7rem, 10vw, 3rem);
-  font-weight: 800;
-  line-height: 1.18;
-}
+.help-steps { display: grid; gap: 12px; margin: 0; }
+.help-steps dt { color: var(--gold); font-weight: 750; }
+.help-steps dd { margin: 3px 0 0; font-size: .9rem; line-height: 1.4; }
+#message-dialog .help-storage { margin-top: 12px; color: var(--muted); font-size: .82rem; text-align: left; }
 .play-roles { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; background: #0c3b2f; border-radius: 12px; padding: 7px; }
 .play-roles > div:last-child { text-align: right; }
 .play-roles strong, .play-roles small { display: block; overflow-wrap: anywhere; }
