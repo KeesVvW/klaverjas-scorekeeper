@@ -425,7 +425,6 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 }
 #archive-status:empty { display: none; }
 .overview-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 16px; }
-.overview-links a { color: var(--muted); line-height: 1.65; }
 .overview-links .btn { flex: 0 0 100%; }
 .promotion-cards {
   display: grid;
@@ -437,12 +436,11 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
 .promotion-cards h3 { margin: 0; font-size: .9rem; min-block-size: 2lh; align-content: center; }
 .promotion-cards img { display: block; width: min(100%, 137px); height: auto; margin: auto; border-radius: 6px; }
 .promotion-cards .btn { display: grid; place-items: center; min-height: 44px; padding: 6px; font-size: .82rem; text-decoration: none; }
-.promotion-downloads { display: grid; gap: 5px; font-size: .76rem; }
-.promotion-downloads a { color: var(--muted); line-height: 1.5; }
 #share-app-status { margin-block: 0 10px; }
 .report-promos { display: none; }
 .report-promos a { display: grid; justify-items: center; gap: 3px; text-align: center; color: inherit; }
 .report-promos img { display: block; max-width: 100%; height: auto; }
+.report-promos small { font-size: .82em; overflow-wrap: anywhere; max-width: 100%; }
 .match-result { margin-block-end: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .match-result h3 { margin-top: 0; }
 .match-result :is(th, td) { text-align: left; overflow-wrap: anywhere; }
@@ -455,7 +453,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
   #screen-overview[data-print-mode="complete"] > :not(:is(.screen-header, #match-result, #score-sheet, #score-legend, .overview-print-action, .report-promos)),
   #screen-overview[data-print-mode="complete"] .match-result-actions,
   #screen-overview[data-print-mode="complete"] .sheet-checkpoint { display: none; }
-  #screen-overview[data-print-mode="complete"] .overview-print-action { display: block; margin-bottom: 12px; }
+  #screen-overview[data-print-mode="complete"] .overview-print-action:not([hidden]) { display: grid; margin-bottom: 12px; }
   #screen-overview[data-print-mode="complete"] .report-promos {
     display: flex;
     justify-content: center;
@@ -464,7 +462,9 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
     font-size: .76rem;
   }
   .report-promos img { width: 106px; }
+  .report-promos a { flex: 1 1 0; min-width: 0; }
 }
+.pdf-choices { margin-block: 14px; }
 @media print {
   @page score-report { size: A4 portrait; margin: 12mm; }
   html:has(#screen-overview.active .match-result:not([hidden])),
@@ -529,7 +529,7 @@ button{color:inherit;cursor:pointer;touch-action:manipulation}
     break-inside: avoid;
     font-size: 8pt;
   }
-  .report-promos img { width: 29mm; filter: grayscale(1); }
+  .report-promos img { width: 29mm; }
 }
 .duo-screen .correction-title, .duo-screen .correction-mirror h2 {
   color: var(--gold);

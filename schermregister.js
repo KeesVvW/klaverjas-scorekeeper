@@ -39,6 +39,7 @@ const SCREEN_REGISTER = Object.freeze([
   { number: "034", key: "archive-unavailable", name: "Boompjesarchief niet beschikbaar", route: "Opgeslagen boompjes openen terwijl het archief niet leesbaar is", status: "in gebruik" },
   { number: "035", key: "complete-print", name: "Afdrukweergave compleet overzicht", route: "Puntenoverzicht of opgeslagen boompje → Compleet overzicht → Overzicht afdrukken / PDF", status: "in gebruik" },
   { number: "036", key: "promotion", name: "App delen en steunen", route: "Startscherm → i, of Puntenoverzicht → App delen en steunen", status: "in gebruik" },
+  { number: "037", key: "result-pdf", name: "Wedstrijduitslag afdrukken of opslaan als PDF", route: "Puntenoverzicht → Uitslag afdrukken / PDF", status: "in gebruik" },
 ].map(Object.freeze));
 
 if (typeof module !== "undefined") module.exports = SCREEN_REGISTER;

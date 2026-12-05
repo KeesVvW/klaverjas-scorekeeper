@@ -1018,7 +1018,41 @@ function init() {
 
   function printMatchResult() {
     if (screen !== "overview" || !isGameFinished(archivedGame || game)) return;
+    if ($("#result-pdf-dialog").open) $("#result-pdf-dialog").close();
     window.print();
+  }
+
+  async function downloadMatchPdf() {
+    const source = archivedGame || game;
+    if (screen !== "overview" || !isGameFinished(source)) return;
+    const complete = completePrintView;
+    const status = $(complete ? "#complete-pdf-status" : "#result-pdf-status");
+    const links = $$(".report-promos a").map(link => ({
+      url: link.href, label: link.querySelector("span").textContent, image: link.querySelector("img")
+    }));
+    status.hidden = true;
+    try {
+      if (links.some(({image}) => !image.complete || !image.naturalWidth)) {
+        await Promise.all(links.map(({image}) => image.decode()));
+      }
+      const report = makeKlaverjasPdf({
+        title: $("#match-result-title").textContent, date: finishDate(source), players: matchResultRows(source),
+        teams: source.teams, scoreRows: complete ? overviewExportRows : [],
+        legend: "I = 20 · II = 40 · V = 50 · VI = 70 · VV = 100. Pitbonus: VV. / = overgedragen roem.",
+        links
+      });
+      const url = URL.createObjectURL(report);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = (complete ? "klaverjas-compleet-overzicht" : "klaverjas-wedstrijduitslag") + ".pdf";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      status.textContent = "PDF opslaan is niet gelukt. Probeer het nog een keer of kies Afdrukken.";
+      status.hidden = false;
+    }
   }
 
   function openCompletePrint() {
@@ -1026,6 +1060,7 @@ function init() {
     completePrintView = true;
     $("#screen-overview").dataset.printMode = "complete";
     renderOverview();
+    $("#complete-pdf-status").hidden = true;
     syncView();
     window.scrollTo(0, 0);
     $("#print-report-now").focus();
@@ -1198,6 +1233,11 @@ function init() {
     },
     "share-match-result": shareMatchResult,
     "print-match-result": () => printMatchResult(),
+    "open-result-pdf": () => {
+      $("#result-pdf-status").hidden = true;
+      showDialog("#result-pdf-dialog", "result-pdf");
+    },
+    "download-pdf": downloadMatchPdf,
     "share-complete-overview": () => shareMatchResult(true),
     "print-complete-overview": openCompletePrint,
     "overview-back": () => {
